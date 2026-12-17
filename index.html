@@ -904,10 +904,25 @@
       elSpotlightProgress.textContent = `${clears} / 12 Chapters Cleared`;
     }
 
+    function readGameMetric(game) {
+      if (game.metricType === 'score') {
+        try {
+          const raw = window.localStorage?.getItem(game.saveKey);
+          const parsed = raw ? JSON.parse(raw) : null;
+          const score = Number(parsed?.bestScore) || 0;
+          return score > 0 ? `Best ${score.toLocaleString()} pts` : `${game.chapters} Stages · 3 Bosses`;
+        } catch (_) {
+          return `${game.chapters} Stages · 3 Bosses`;
+        }
+      }
+      const clears = game.id === 'mirage-cloister' ? getMirageClears() : readLocalClears(game.saveKey);
+      return `${clears} / ${game.chapters} Cleared`;
+    }
+
     function renderWorlds() {
       elWorldGrid.innerHTML = '';
       for (const game of GAMES) {
-        const clears = game.id === 'mirage-cloister' ? getMirageClears() : readLocalClears(game.saveKey);
+        const metricLabel = readGameMetric(game);
         const card = document.createElement('article');
         card.className = 'world-card';
         card.innerHTML = `
@@ -917,7 +932,7 @@
             <h3>${game.title}</h3>
             <p>${game.description}</p>
             <div class="world-actions">
-              <span class="progress-readout">${clears} / ${game.chapters} Cleared</span>
+              <span class="progress-readout">${metricLabel}</span>
               <a class="pill-btn" href="${game.path}">Launch &rarr;</a>
             </div>
           </div>

@@ -12,7 +12,8 @@ pocket-cosmos/
 │   ├── registry.js             # Central catalog of all games in the repo
 │   └── supabase.js             # Shared Supabase Auth & cloud profile client
 ├── games/
-│   └── mirage-cloister/        # Game 01: 3D orthographic illusion puzzle (12 chapters)
+│   ├── mirage-cloister/        # Game 01: 3D orthographic illusion puzzle (12 chapters)
+│   └── iron-vanguard/          # Game 02: Contra-inspired 8-way run-and-gun action (3 stages + bosses)
 └── supabase/
     └── migrations/             # Reproducible Postgres + RLS + leaderboard migrations
 ```
@@ -26,6 +27,7 @@ node server.mjs
 Then open:
 - **Pocket Cosmos Hub**: http://127.0.0.1:4173/
 - **Mirage Cloister**: http://127.0.0.1:4173/games/mirage-cloister/
+- **Iron Vanguard**: http://127.0.0.1:4173/games/iron-vanguard/
 
 ## Adding a New Game (2 Steps)
 
