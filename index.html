@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23060b17'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2367e8f9' stroke-width='1.5' stroke-dasharray='4 3'/%3E%3Cpolygon points='16,9 23,16 16,23 9,16' fill='%2367e8f9'/%3E%3C/svg%3E" />
+  <title>Pocket Cosmos · Multi-Game Observatory</title>
+  <style>
+    :root {
+      --bg: #060b17;
+      --bg-elevated: rgba(10, 18, 36, 0.72);
+      --bg-card: rgba(11, 20, 40, 0.78);
+      --cyan: #67e8f9;
+      --cyan-strong: #22d3ee;
+      --cyan-border: rgba(103, 232, 249, 0.28);
+      --cyan-soft: rgba(103, 232, 249, 0.13);
+      --ink: #f0faff;
+      --ink-muted: rgba(208, 233, 248, 0.76);
+      --mint: #8fe3c4;
+      --rose: #f39ea8;
+      --radius-card: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 78% 18%, rgba(34, 211, 238, 0.14) 0%, transparent 44%),
+        radial-gradient(circle at 18% 82%, rgba(56, 102, 196, 0.16) 0%, transparent 48%),
+        linear-gradient(165deg, #091124 0%, #050a15 60%, #04070f 100%);
+      color: var(--ink);
+      font-family: "Avenir Next", "Optima", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(103, 232, 249, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(103, 232, 249, 0.045) 1px, transparent 1px);
+      background-size: 52px 52px;
+      mask-image: radial-gradient(circle at 50% 35%, rgba(0, 0, 0, 0.85), transparent 82%);
+      -webkit-mask-image: radial-gradient(circle at 50% 35%, rgba(0, 0, 0, 0.85), transparent 82%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ================= TOP NAVIGATION ================= */
+    .topbar {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      height: 70px;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid rgba(103, 232, 249, 0.14);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .cosmos-mark {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px dashed rgba(103, 232, 249, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cosmos-mark::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      background: var(--cyan);
+      transform: rotate(45deg);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+
+    .brand-name {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.26em;
+      white-space: nowrap;
+    }
+
+    .coord-tag {
+      font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      color: rgba(103, 232, 249, 0.85);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(103, 232, 249, 0.24);
+      background: rgba(8, 18, 36, 0.6);
+      white-space: nowrap;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .identity-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 6px 5px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--cyan-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .avatar-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(103, 232, 249, 0.6);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .identity-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      max-width: 140px;
+    }
+
+    .identity-name {
+      font-size: 12.5px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .identity-sub {
+      font-size: 10px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .identity-sub.synced {
+      color: var(--cyan);
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--cyan-border);
+      background: rgba(103, 232, 249, 0.12);
+      color: var(--ink);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .pill-btn:hover {
+      background: rgba(103, 232, 249, 0.22);
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(103, 232, 249, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.97);
+    }
+
+    .primary-btn {
+      appearance: none;
+      border: 1px solid rgba(186, 246, 255, 0.72);
+      background: linear-gradient(135deg, #bdf4ff 0%, #67e8f9 50%, #22d3ee 100%);
+      color: #041320;
+      font-weight: 700;
+      padding: 12px 28px;
+      border-radius: 999px;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 26px rgba(34, 211, 238, 0.3), 0 10px 24px rgba(3, 8, 20, 0.45);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 0 34px rgba(34, 211, 238, 0.46), 0 12px 28px rgba(3, 8, 20, 0.52);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* ================= HERO SECTION ================= */
+    .content-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 44px 32px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 1fr) minmax(320px, 520px);
+      align-items: center;
+      gap: 44px;
+    }
+
+    .hero-copy {
+      position: relative;
+      padding-left: 22px;
+      border-left: 1px solid rgba(103, 232, 249, 0.28);
+    }
+
+    .hero-copy::before {
+      content: "";
+      position: absolute;
+      left: -1.5px;
+      top: 0;
+      width: 2px;
+      height: 54px;
+      background: linear-gradient(180deg, var(--cyan), transparent);
+      box-shadow: 0 0 14px var(--cyan);
+    }
+
+    .hero-eyebrow {
+      font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      color: var(--cyan);
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      margin: 0 0 16px;
+      font-size: clamp(36px, 4.4vw, 54px);
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: 0.14em;
+      color: #f4fbff;
+      text-shadow: 0 0 28px rgba(103, 232, 249, 0.22);
+    }
+
+    .hero-desc {
+      margin: 0 0 28px;
+      max-width: 44ch;
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink-muted);
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .hero-metrics {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      flex-wrap: wrap;
+      padding-top: 18px;
+      border-top: 1px solid rgba(103, 232, 249, 0.14);
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .metric-item strong {
+      font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+      font-size: 18px;
+      font-weight: 600;
+      color: #e8faff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-item span {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Featured Spotlight Card */
+    .spotlight-card {
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--cyan-border);
+      box-shadow: 0 24px 64px rgba(2, 6, 16, 0.62), inset 0 1px 0 rgba(186, 244, 255, 0.1);
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .spotlight-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(103, 232, 249, 0.56);
+    }
+
+    .spotlight-media {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      background: #0d152b;
+      border-bottom: 1px solid rgba(103, 232, 249, 0.16);
+    }
+
+    .spotlight-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .spotlight-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+    }
+
+    .spotlight-body h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+    }
+
+    .spotlight-body p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+    }
+
+    .spotlight-foot {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .progress-readout {
+      font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+      font-size: 12px;
+      color: var(--mint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= WORLD CATALOG ================= */
+    .catalog-section {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .catalog-heading {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: #e8faff;
+    }
+
+    .world-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .world-card {
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      background: var(--bg-card);
+      border: 1px solid rgba(103, 232, 249, 0.2);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .world-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(103, 232, 249, 0.52);
+    }
+
+    .world-cover {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-bottom: 1px solid rgba(103, 232, 249, 0.14);
+    }
+
+    .world-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .world-genre {
+      font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+    }
+
+    .world-body h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+    }
+
+    .world-body p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.58;
+      color: var(--ink-muted);
+      flex: 1;
+    }
+
+    .world-actions {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .slot-card {
+      border-radius: var(--radius-card);
+      padding: 22px;
+      border: 1px dashed rgba(103, 232, 249, 0.26);
+      background: rgba(8, 16, 32, 0.42);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .slot-card h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 500;
+      color: #dff8ff;
+    }
+
+    .slot-card p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+    }
+
+    .code-snippet {
+      font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #bae6fd;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(4, 9, 20, 0.72);
+      border: 1px solid rgba(103, 232, 249, 0.16);
+      overflow-x: auto;
+    }
+
+    /* ================= AUTH MODAL ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 9, 20, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 40;
+    }
+
+    .modal-box {
+      width: min(94vw, 460px);
+      padding: 24px 26px;
+      border-radius: var(--radius-card);
+      background: rgba(9, 17, 34, 0.96);
+      border: 1px solid var(--cyan-border);
+      box-shadow: 0 24px 64px rgba(2, 6, 16, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(103, 232, 249, 0.14);
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+    }
+
+    .tab-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid rgba(103, 232, 249, 0.2);
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(103, 232, 249, 0.2);
+      border-color: var(--cyan);
+      color: #ecfeff;
+      font-weight: 600;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .field input {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(103, 232, 249, 0.24);
+      background: rgba(5, 10, 22, 0.72);
+      color: var(--ink);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--cyan);
+    }
+
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .avatar-opt {
+      appearance: none;
+      border: 1px solid rgba(103, 232, 249, 0.2);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-muted);
+      border-radius: 10px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      font-size: 10px;
+    }
+
+    .avatar-opt span:first-child {
+      font-size: 16px;
+      color: var(--cyan);
+    }
+
+    .avatar-opt.selected {
+      background: rgba(103, 232, 249, 0.2);
+      border-color: var(--cyan);
+      color: var(--ink);
+    }
+
+    .form-err {
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(243, 158, 168, 0.14);
+      border: 1px solid rgba(243, 158, 168, 0.42);
+      color: #ffd5da;
+      font-size: 12.5px;
+    }
+
+    .form-note {
+      margin-bottom: 16px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(103, 232, 249, 0.08);
+      border: 1px solid rgba(103, 232, 249, 0.2);
+      color: var(--ink-muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+      .world-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        height: 60px;
+        padding: 0 16px;
+      }
+      .coord-tag,
+      .identity-sub {
+        display: none;
+      }
+      .brand-name {
+        font-size: 11.5px;
+        letter-spacing: 0.18em;
+      }
+      .identity-text {
+        max-width: 78px;
+      }
+      .content-wrap {
+        padding: 24px 16px 36px;
+        gap: 32px;
+      }
+      .hero-copy {
+        padding-left: 16px;
+      }
+      .hero-title {
+        font-size: 30px;
+      }
+      .world-grid {
+        grid-template-columns: 1fr;
+      }
+      .avatar-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <nav class="topbar" aria-label="Pocket Cosmos Navigation">
+      <a class="brand" href="./">
+        <span class="cosmos-mark" aria-hidden="true"></span>
+        <span class="brand-name">POCKET COSMOS</span>
+        <span class="coord-tag">MULTI-WORLD HUB</span>
+      </a>
+
+      <div class="nav-right">
+        <div class="identity-pill">
+          <div id="hub-avatar" class="avatar-dot">▲</div>
+          <div class="identity-text">
+            <div id="hub-username" class="identity-name">Guest Pilgrim</div>
+            <div id="hub-status" class="identity-sub">Local Save</div>
+          </div>
+          <button id="btn-hub-auth" class="pill-btn" type="button" style="padding:5px 12px;font-size:11.5px;">Sign In</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="content-wrap">
+      <section class="hero-grid" aria-label="Featured World">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">INTERACTIVE WORLDS // SINGLE REPOSITORY</div>
+          <h1 class="hero-title">POCKET COSMOS</h1>
+          <p class="hero-desc">
+            A curated constellation of handcrafted web worlds living in one repository, sharing a unified pilgrim identity and Supabase cloud archive.
+          </p>
+          <div class="hero-actions">
+            <a id="btn-launch-featured" class="primary-btn" href="./games/mirage-cloister/">Launch Mirage Cloister</a>
+            <a class="pill-btn" href="#worlds" style="padding: 11px 20px;">Browse Worlds</a>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <strong id="metric-worlds">1</strong>
+              <span>Live Worlds</span>
+            </div>
+            <div class="metric-item">
+              <strong id="metric-progress">0 / 12</strong>
+              <span>Mirage Cloister Clears</span>
+            </div>
+            <div class="metric-item">
+              <strong id="metric-sync">Guest</strong>
+              <span>Archive Mode</span>
+            </div>
+          </div>
+        </div>
+
+        <article class="spotlight-card">
+          <img class="spotlight-media" src="./games/mirage-cloister/assets/cover.png" alt="Mirage Cloister 3D isometric monument preview" />
+          <div class="spotlight-body">
+            <div class="spotlight-meta">
+              <span>FEATURED WORLD // 01</span>
+              <span>3D ISOMETRIC PUZZLE</span>
+            </div>
+            <h2>Mirage Cloister</h2>
+            <p>
+              Guide the Pilgrim across twelve impossible monuments using orthographic illusions, four-way L-bridges, sliding lifts, and paired portals.
+            </p>
+            <div class="spotlight-foot">
+              <span id="spotlight-progress" class="progress-readout">0 / 12 Chapters Cleared</span>
+              <a class="pill-btn" href="./games/mirage-cloister/">Play Now &rarr;</a>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section id="worlds" class="catalog-section" aria-label="Worlds Catalog">
+        <h2 class="catalog-heading">Worlds in This Repository</h2>
+        <div id="world-grid" class="world-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Shared Supabase Auth Modal -->
+  <section id="hub-auth-modal" class="modal-overlay hidden" aria-label="Pocket Cosmos Account">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>Cosmos Identity</h2>
+        <button id="btn-close-modal" class="pill-btn" type="button" style="padding:5px 12px;">Close</button>
+      </div>
+
+      <div class="tab-row">
+        <button id="hub-tab-login" class="tab-btn active" type="button">Sign In</button>
+        <button id="hub-tab-register" class="tab-btn" type="button">Create Account</button>
+      </div>
+
+      <div class="field">
+        <label for="hub-input-user">Username (2–20 characters)</label>
+        <input id="hub-input-user" type="text" maxlength="20" autocomplete="username" placeholder="e.g. Pilgrim_01" />
+      </div>
+
+      <div class="field">
+        <label for="hub-input-pass">Password (6+ characters)</label>
+        <input id="hub-input-pass" type="password" maxlength="72" autocomplete="current-password" placeholder="Enter your password" />
+      </div>
+
+      <div id="hub-avatar-wrap" class="field hidden">
+        <label>Choose Geometric Emblem</label>
+        <div id="hub-avatar-grid" class="avatar-grid"></div>
+      </div>
+
+      <div id="hub-auth-err" class="form-err hidden"></div>
+
+      <div class="form-note">
+        Signing in once unlocks shared cloud saves and global leaderboards across every world in Pocket Cosmos.
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btn-hub-submit" class="primary-btn" type="button" style="padding:10px 24px;font-size:13px;">Sign In</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module">
+    import { GAMES } from './shared/registry.js';
+    import {
+      AVATARS,
+      CosmosCloudClient,
+      getAvatarMeta,
+      validatePassword,
+      validateUsername,
+    } from './shared/supabase.js';
+
+    const cloud = new CosmosCloudClient();
+    let authMode = 'login';
+    let selectedAvatar = 'spire';
+    let busy = false;
+
+    const elAvatar = document.getElementById('hub-avatar');
+    const elUsername = document.getElementById('hub-username');
+    const elStatus = document.getElementById('hub-status');
+    const elBtnAuth = document.getElementById('btn-hub-auth');
+    const elMetricWorlds = document.getElementById('metric-worlds');
+    const elMetricProgress = document.getElementById('metric-progress');
+    const elMetricSync = document.getElementById('metric-sync');
+    const elSpotlightProgress = document.getElementById('spotlight-progress');
+    const elWorldGrid = document.getElementById('world-grid');
+
+    const elModal = document.getElementById('hub-auth-modal');
+    const elTabLogin = document.getElementById('hub-tab-login');
+    const elTabRegister = document.getElementById('hub-tab-register');
+    const elInputUser = document.getElementById('hub-input-user');
+    const elInputPass = document.getElementById('hub-input-pass');
+    const elAvatarWrap = document.getElementById('hub-avatar-wrap');
+    const elAvatarGrid = document.getElementById('hub-avatar-grid');
+    const elErr = document.getElementById('hub-auth-err');
+    const elBtnSubmit = document.getElementById('btn-hub-submit');
+
+    function readLocalClears(saveKey) {
+      try {
+        const raw = window.localStorage?.getItem(saveKey);
+        if (!raw) return 0;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed?.completedIds) ? parsed.completedIds.length : 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function getMirageClears() {
+      const localCount = readLocalClears('mirage_cloister_save_v2');
+      const cloudCount = Array.isArray(cloud.records) ? cloud.records.length : 0;
+      return Math.max(localCount, cloudCount);
+    }
+
+    function renderIdentity() {
+      const signedIn = cloud.isSignedIn() && Boolean(cloud.profile);
+      const av = getAvatarMeta(cloud.profile?.avatar_id || 'spire');
+      elAvatar.textContent = av.glyph;
+      elUsername.textContent = signedIn ? cloud.profile.username : 'Guest Pilgrim';
+      elStatus.textContent = signedIn ? 'Cloud Synced' : 'Local Save';
+      elStatus.classList.toggle('synced', signedIn);
+      elBtnAuth.textContent = signedIn ? 'Sign Out' : 'Sign In';
+
+      const clears = getMirageClears();
+      elMetricWorlds.textContent = String(GAMES.length);
+      elMetricProgress.textContent = `${clears} / 12`;
+      elMetricSync.textContent = signedIn ? 'Cloud' : 'Guest';
+      elSpotlightProgress.textContent = `${clears} / 12 Chapters Cleared`;
+    }
+
+    function renderWorlds() {
+      elWorldGrid.innerHTML = '';
+      for (const game of GAMES) {
+        const clears = game.id === 'mirage-cloister' ? getMirageClears() : readLocalClears(game.saveKey);
+        const card = document.createElement('article');
+        card.className = 'world-card';
+        card.innerHTML = `
+          <img class="world-cover" src="${game.cover}" alt="${game.title}" />
+          <div class="world-body">
+            <span class="world-genre">${game.genre.toUpperCase()}</span>
+            <h3>${game.title}</h3>
+            <p>${game.description}</p>
+            <div class="world-actions">
+              <span class="progress-readout">${clears} / ${game.chapters} Cleared</span>
+              <a class="pill-btn" href="${game.path}">Launch &rarr;</a>
+            </div>
+          </div>
+        `;
+        elWorldGrid.appendChild(card);
+      }
+
+      const slot = document.createElement('article');
+      slot.className = 'slot-card';
+      slot.innerHTML = `
+        <div>
+          <div class="world-genre" style="margin-bottom:6px;">EXPANSION SLOT // READY</div>
+          <h3>Add Your Next World</h3>
+          <p>Drop any standalone Web or Three.js game into the games folder and register one entry. It automatically inherits the shared hub and deployment pipeline.</p>
+        </div>
+        <pre class="code-snippet">pocket-cosmos/
+  games/your-next-game/index.html
+  shared/registry.js  &lt;-- register here</pre>
+      `;
+      elWorldGrid.appendChild(slot);
+    }
+
+    function renderAvatars() {
+      elAvatarGrid.innerHTML = '';
+      for (const av of AVATARS) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `avatar-opt ${av.id === selectedAvatar ? 'selected' : ''}`;
+        btn.innerHTML = `<span>${av.glyph}</span><span>${av.label}</span>`;
+        btn.addEventListener('click', () => {
+          selectedAvatar = av.id;
+          renderAvatars();
+        });
+        elAvatarGrid.appendChild(btn);
+      }
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      elTabLogin.classList.toggle('active', mode === 'login');
+      elTabRegister.classList.toggle('active', mode === 'register');
+      elAvatarWrap.classList.toggle('hidden', mode !== 'register');
+      elBtnSubmit.textContent = mode === 'register' ? 'Create Account' : 'Sign In';
+      elErr.classList.add('hidden');
+    }
+
+    function showErr(msg) {
+      elErr.textContent = msg;
+      elErr.classList.remove('hidden');
+    }
+
+    async function submitAuth() {
+      if (busy) return;
+      const u = validateUsername(elInputUser.value);
+      if (!u.ok) return showErr(u.error);
+      const p = validatePassword(elInputPass.value);
+      if (!p.ok) return showErr(p.error);
+
+      busy = true;
+      elBtnSubmit.disabled = true;
+      elBtnSubmit.textContent = authMode === 'register' ? 'Creating...' : 'Signing in...';
+      elErr.classList.add('hidden');
+
+      try {
+        const res =
+          authMode === 'register'
+            ? await cloud.register(u.username, p.password, selectedAvatar)
+            : await cloud.login(u.username, p.password);
+        if (!res.ok) {
+          showErr(res.error || 'Authentication failed');
+          return;
+        }
+        elInputPass.value = '';
+        elModal.classList.add('hidden');
+        renderIdentity();
+        renderWorlds();
+      } finally {
+        busy = false;
+        elBtnSubmit.disabled = false;
+        elBtnSubmit.textContent = authMode === 'register' ? 'Create Account' : 'Sign In';
+      }
+    }
+
+    elBtnAuth.addEventListener('click', async () => {
+      if (cloud.isSignedIn()) {
+        await cloud.logout();
+        renderIdentity();
+        renderWorlds();
+      } else {
+        setAuthMode('login');
+        elModal.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => elModal.classList.add('hidden'));
+    elModal.addEventListener('click', (e) => { if (e.target === elModal) elModal.classList.add('hidden'); });
+    elTabLogin.addEventListener('click', () => setAuthMode('login'));
+    elTabRegister.addEventListener('click', () => setAuthMode('register'));
+    elBtnSubmit.addEventListener('click', submitAuth);
+    elInputPass.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAuth(); });
+
+    renderAvatars();
+    renderIdentity();
+    renderWorlds();
+
+    cloud.restoreSession().then(() => {
+      renderIdentity();
+      renderWorlds();
+    });
+  </script>
+</body>
+</html>

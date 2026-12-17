@@ -1,0 +1,51 @@
+{
+  "rawPrompt": "制作一款类似纪念碑谷（Monument Valley）的 3D 等距视角视错觉建筑解谜游戏《回廊幻境》（Mirage Cloister）。采用正交等距视角（Orthographic Isometric）、柔和低饱和粉彩建筑美学与五章递进关卡：包含旋转齿轮桥、滑动石柱升降台、地面机关开关、主角随机关同步移动，以及真正的正交投影视错觉断桥（在三维空间错开但在等距视角下严丝合缝拼接、走过时无缝跃迁）。支持点击寻路、拖拽或点击旋转/滑动机关、五声音阶治愈系程序化音效，以及完整关卡进度保存。",
+  "orientation": "landscape",
+  "id": "8573c568-cd28-423e-8b87-85d870a45f10",
+  "title": "回廊幻境",
+  "description": "一款纪念碑谷风格的 3D 等距正交视错觉建筑解谜游戏，包含四幕共 12 章由浅入深的粉彩美学回廊：融合直桥/四向 L 形旋转曲桥、纵横向滑动升降台、单/双封印地面机关、配对传送秘门，以及单层至三层叠合的真实正交投影视错觉断桥，搭配五声音阶治愈系程序化音效。",
+  "genre": "casual",
+  "style": "3d",
+  "setting": "fantasy",
+  "multiplayer": false,
+  "maxPlayers": 1,
+  "status": "ready",
+  "cover": "assets/cover.png",
+  "playUrl": "/api/games/8573c568-cd28-423e-8b87-85d870a45f10/play/index.html",
+  "plays": 0,
+  "likes": 0,
+  "dislikes": 0,
+  "source": "mine",
+  "remixOf": null,
+  "controls": "点击任意可达石砖引导白羽自动寻路；拖拽/点击金色转轮、桥侧或三点滑块操控机关（也可使用底部快捷机关按钮）；键盘支持 Q/E 旋转、W/S 升降、R 重置、[ / ] 切换上一章/下一章、1–9 选关。",
+  "createdAt": "2026-12-14T23:04:22.013Z",
+  "updatedAt": "2026-12-16T12:30:45.443Z",
+  "metadataEdited": true,
+  "kit": "starter",
+  "starterKits": [
+    "three-3d",
+    "safe-audio"
+  ],
+  "mcpOrigin": {
+    "hostAgent": "antigravity",
+    "clientName": "antigravity-client",
+    "channel": "mcp_stdio",
+    "lastAction": "validated",
+    "lastUpdatedAt": "2026-12-16T16:18:45.631Z"
+  },
+  "originSurface": "external_mcp",
+  "visualRevision": "6e303c51-a2df-4113-b739-d077c7c7e78d",
+  "i18n": {
+    "zh-CN": {
+      "title": "回廊幻境",
+      "description": "纪念碑谷风格 3D 等距正交视错觉解谜游戏，涵盖四幕 12 章递增难度回廊，融合四向 L 形旋转曲桥、多向滑块升降台、双封印机关、传送秘门与三重天穹视错觉断桥。",
+      "controls": "点击任意可达石砖引导白羽自动寻路；拖拽/点击金色转轮、桥侧或三点滑块操控机关（也可使用底部快捷机关按钮）；键盘支持 Q/E 旋转、W/S 升降、R 重置、[ / ] 切换章节。"
+    }
+  },
+  "visualVerification": {
+    "status": "verified",
+    "revision": "6e303c51-a2df-4113-b739-d077c7c7e78d",
+    "checkedAt": "2026-12-16T12:29:25.849Z",
+    "contactSheetPath": "/Users/a1-6/.opengame/workspace/.diagnostics/playtests/8573c568-cd28-423e-8b87-85d870a45f10/test-58810cc4-d290-493d-972a-16371c2ac734-1-sheet-aa09a467.jpg"
+  }
+}
