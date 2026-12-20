@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307121b'/%3E%3Cpolygon points='16,4 26,12 22,26 10,26 6,12' fill='none' stroke='%23facc15' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%234ade80'/%3E%3C/svg%3E" />
+  <title>Citadel Dawn · Pocket Cosmos RTS</title>
+  <style>
+    :root {
+      --bg: #07111a;
+      --surface: rgba(8, 18, 28, 0.86);
+      --gold: #facc15;
+      --gold-border: rgba(250, 204, 21, 0.36);
+      --emerald: #4ade80;
+      --cyan: #67e8f9;
+      --crimson: #fb7185;
+      --ink: #f2fbff;
+      --ink-muted: rgba(210, 232, 244, 0.78);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07111a;
+      color: var(--ink);
+      font-family: "Avenir Next", "Optima", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* ================= TOP RESOURCE HUD ================= */
+    #top-hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(6, 13, 22, 0.88), rgba(6, 13, 22, 0.0));
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .res-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .res-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(7, 16, 26, 0.84);
+      border: 1px solid rgba(103, 232, 249, 0.26);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .res-chip.gold { border-color: rgba(250, 204, 21, 0.5); color: #fef08a; }
+    .res-chip.lumber { border-color: rgba(74, 222, 128, 0.48); color: #bbf7d0; }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid rgba(103, 232, 249, 0.34);
+      background: rgba(8, 18, 30, 0.82);
+      color: var(--ink);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.16);
+      transform: translateY(-1px);
+    }
+
+    #mode-pill {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(8, 18, 30, 0.9);
+      border: 1px solid var(--gold);
+      color: #fef08a;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.1em;
+      z-index: 16;
+      pointer-events: none;
+    }
+
+    /* ================= WARCRAFT-STYLE 3-PANEL COMMAND DECK ================= */
+    #bottom-deck {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      display: grid;
+      grid-template-columns: 204px minmax(200px, 1fr) minmax(260px, 390px);
+      gap: 10px;
+      align-items: stretch;
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    .deck-panel {
+      pointer-events: auto;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px rgba(2, 6, 14, 0.55);
+      overflow: hidden;
+    }
+
+    .minimap-panel {
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #minimap-canvas {
+      width: 190px;
+      height: 132px;
+      border-radius: 8px;
+      border: 1px solid rgba(103, 232, 249, 0.25);
+      cursor: pointer;
+      display: block;
+    }
+
+    #selection-panel {
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .sel-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: #fef9c3;
+    }
+
+    .sel-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .sel-bars {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      color: #bbf7d0;
+    }
+
+    .squad-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .squad-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(103, 232, 249, 0.14);
+      border: 1px solid rgba(103, 232, 249, 0.3);
+      font-size: 11px;
+    }
+
+    #command-grid {
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      align-content: start;
+    }
+
+    .cmd-btn {
+      appearance: none;
+      position: relative;
+      border: 1px solid rgba(250, 204, 21, 0.26);
+      background: rgba(15, 29, 44, 0.85);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .cmd-btn:hover:not(:disabled),
+    .cmd-btn.active {
+      background: rgba(250, 204, 21, 0.2);
+      border-color: var(--gold);
+    }
+
+    .cmd-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .cmd-key {
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 10px;
+      color: var(--gold);
+    }
+
+    .cmd-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding-right: 14px;
+    }
+
+    .cmd-cost {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    /* ================= ENTRY STAGE ================= */
+    #title-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        linear-gradient(98deg, rgba(6, 14, 22, 0.93) 0%, rgba(8, 19, 28, 0.82) 38%, rgba(8, 19, 28, 0.34) 64%, rgba(8, 19, 28, 0.08) 100%),
+        linear-gradient(180deg, rgba(5, 11, 18, 0.52) 0%, transparent 22%, transparent 72%, rgba(5, 11, 18, 0.82) 100%);
+      z-index: 30;
+      overflow-y: auto;
+    }
+
+    .entry-topbar {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      height: 68px;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1px solid rgba(250, 204, 21, 0.16);
+      flex-shrink: 0;
+    }
+
+    .cosmos-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(103, 232, 249, 0.32);
+      background: rgba(8, 20, 40, 0.56);
+      white-space: nowrap;
+    }
+
+    .brand-wordmark {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+    }
+
+    .identity-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 6px 5px 10px;
+      border-radius: 999px;
+      background: rgba(8, 18, 28, 0.78);
+      border: 1px solid rgba(103, 232, 249, 0.3);
+    }
+
+    .avatar-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(103, 232, 249, 0.6);
+      background: rgba(103, 232, 249, 0.14);
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .id-text { display: flex; flex-direction: column; max-width: 130px; }
+    .id-name { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .id-sub { font-size: 10px; color: var(--ink-muted); }
+    .id-sub.synced { color: var(--cyan); }
+
+    .entry-main {
+      flex: 1;
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 32px;
+      display: grid;
+      grid-template-columns: minmax(320px, 510px) 1fr;
+      align-items: center;
+    }
+
+    .hero-col {
+      position: relative;
+      padding-left: 22px;
+      border-left: 1px solid rgba(250, 204, 21, 0.38);
+    }
+
+    .hero-col::before {
+      content: "";
+      position: absolute;
+      left: -1.5px;
+      top: 0;
+      width: 2px;
+      height: 58px;
+      background: linear-gradient(180deg, var(--gold), transparent);
+      box-shadow: 0 0 14px var(--gold);
+    }
+
+    .hero-eyebrow {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      margin: 0 0 14px;
+      font-size: clamp(36px, 4.4vw, 54px);
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: 0.14em;
+      color: #fffef5;
+      text-shadow: 0 0 28px rgba(250, 204, 21, 0.28), 0 10px 28px rgba(2, 8, 16, 0.72);
+    }
+
+    .hero-lead {
+      margin: 0 0 22px;
+      max-width: 44ch;
+      font-size: 14.5px;
+      line-height: 1.72;
+      color: var(--ink-muted);
+    }
+
+    .diff-picks {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .diff-btn {
+      appearance: none;
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      background: rgba(8, 18, 28, 0.65);
+      color: var(--ink-muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .diff-btn.active {
+      background: rgba(250, 204, 21, 0.22);
+      border-color: var(--gold);
+      color: #fef9c3;
+      font-weight: 600;
+    }
+
+    .primary-btn {
+      appearance: none;
+      border: 1px solid rgba(254, 240, 138, 0.75);
+      background: linear-gradient(135deg, #fef08a 0%, #facc15 52%, #eab308 100%);
+      color: #1a1204;
+      font-weight: 700;
+      padding: 13px 32px;
+      border-radius: 999px;
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.34), 0 10px 26px rgba(4, 10, 20, 0.5);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+
+    .primary-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    .entry-footer {
+      width: 100%;
+      background: rgba(6, 13, 22, 0.8);
+      border-top: 1px solid rgba(250, 204, 21, 0.18);
+      backdrop-filter: blur(14px);
+    }
+
+    .feature-rail {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 32px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .f-col {
+      padding: 15px 18px 16px 0;
+      border-right: 1px solid rgba(250, 204, 21, 0.12);
+    }
+
+    .f-col:not(:first-child) { padding-left: 18px; }
+    .f-col:last-child { border-right: none; padding-right: 0; }
+    .f-col h3 { margin: 0 0 4px; font-size: 12.5px; font-weight: 500; letter-spacing: 0.08em; }
+    .f-col h3 span { color: var(--gold); margin-right: 6px; }
+    .f-col p { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-muted); }
+
+    /* ================= MODALS ================= */
+    .modal-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 9, 18, 0.8);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+    }
+
+    .modal-card {
+      width: min(94vw, 520px);
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 26px 28px;
+      border-radius: 18px;
+      background: rgba(8, 18, 28, 0.96);
+      border: 1px solid var(--gold-border);
+      box-shadow: 0 24px 64px rgba(2, 6, 16, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(250, 204, 21, 0.16);
+    }
+
+    .modal-head h2 { margin: 0; font-size: 18px; letter-spacing: 0.08em; }
+    .tab-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid rgba(250, 204, 21, 0.24);
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(250, 204, 21, 0.22); border-color: var(--gold); color: #fef9c3; font-weight: 600; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: var(--ink-muted); }
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      background: rgba(5, 11, 18, 0.78);
+      color: var(--ink);
+      font-size: 14px;
+      outline: none;
+    }
+    .avatar-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+    .avatar-opt {
+      appearance: none;
+      border: 1px solid rgba(103, 232, 249, 0.22);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-muted);
+      border-radius: 10px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .avatar-opt span:first-child { font-size: 16px; color: var(--cyan); }
+    .avatar-opt.selected { background: rgba(103, 232, 249, 0.2); border-color: var(--cyan); color: var(--ink); }
+    .form-err {
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.16);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #ffe4e6;
+      font-size: 12px;
+    }
+
+    .lb-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .lb-table th, .lb-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid rgba(250, 204, 21, 0.12); font-variant-numeric: tabular-nums; }
+    .lb-table th { font-size: 11px; color: var(--ink-muted); }
+    .lb-table tr.is-self td { background: rgba(250, 204, 21, 0.14); }
+    .rank-cell { color: var(--gold); font-weight: 700; }
+    .self-tag { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(250, 204, 21, 0.25); }
+    .lb-empty { padding: 28px 12px; text-align: center; font-size: 13px; line-height: 1.7; color: var(--ink-muted); }
+
+    #toast {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translate(-50%, -6px);
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(8, 18, 28, 0.94);
+      border: 1px solid var(--gold);
+      color: #fef9c3;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 60;
+      max-width: min(92vw, 560px);
+      text-align: center;
+    }
+
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 900px) {
+      .entry-topbar { padding: 0 12px; height: 58px; gap: 8px; }
+      .brand-wordmark, .id-sub { display: none; }
+      .entry-main { padding: 16px; grid-template-columns: 1fr; }
+      .feature-rail { padding: 0 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .f-col { padding: 10px 8px 10px 0; border-right: none; border-bottom: 1px solid rgba(250, 204, 21, 0.1); }
+      .f-col:not(:first-child) { padding-left: 0; }
+      .f-col:nth-child(even) { padding-left: 12px; border-left: 1px solid rgba(250, 204, 21, 0.1); }
+      #bottom-deck { grid-template-columns: 1fr; bottom: 8px; }
+      .minimap-panel { display: none; }
+    }
+
+    @media (max-width: 540px) {
+      .id-text { display: none; }
+      .identity-chip { padding: 4px 5px 4px 6px; gap: 6px; }
+      .cosmos-back { padding: 5px 9px; font-size: 10px; letter-spacing: 0.1em; }
+      #btn-entry-lb { padding: 6px 10px; font-size: 11px; }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-Game Top Resource Bar -->
+    <header id="top-hud" class="hidden">
+      <div class="res-bar">
+        <span class="res-chip gold">GOLD <strong id="res-gold">280</strong></span>
+        <span class="res-chip lumber">LUMBER <strong id="res-lumber">120</strong></span>
+        <span class="res-chip">FOOD <strong id="res-food">6 / 12</strong></span>
+        <span class="res-chip">TIME <strong id="res-clock">00:00</strong></span>
+      </div>
+      <div class="res-bar">
+        <button id="btn-select-hero" class="pill-btn" type="button">Hero [H]</button>
+        <button id="btn-select-keep" class="pill-btn" type="button">Keep [Space]</button>
+        <button id="btn-home" class="pill-btn" type="button">Home</button>
+        <button id="btn-mute" class="pill-btn" type="button" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <div id="mode-pill" class="hidden"></div>
+
+    <!-- Classic Warcraft 3-Panel Command Deck -->
+    <div id="bottom-deck" class="hidden">
+      <div class="deck-panel minimap-panel">
+        <canvas id="minimap-canvas" width="190" height="132" aria-label="Interactive Tactical Minimap"></canvas>
+      </div>
+      <div id="selection-panel" class="deck-panel"></div>
+      <div id="command-grid" class="deck-panel"></div>
+    </div>
+
+    <!-- Entry Stage -->
+    <section id="title-overlay" aria-label="Citadel Dawn Home">
+      <nav class="entry-topbar">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <a class="cosmos-back" href="../../">&larr; COSMOS</a>
+          <span class="brand-wordmark">CITADEL DAWN</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="identity-chip">
+            <div id="entry-avatar" class="avatar-dot">▲</div>
+            <div class="id-text">
+              <div id="entry-name" class="id-name">Guest Commander</div>
+              <div id="entry-sub" class="id-sub">Local Save</div>
+            </div>
+            <button id="btn-entry-auth" class="pill-btn" type="button" style="padding:5px 11px;font-size:11px;">Sign In</button>
+          </div>
+          <button id="btn-entry-lb" class="pill-btn" type="button">Leaderboard</button>
+        </div>
+      </nav>
+
+      <main class="entry-main">
+        <div class="hero-col">
+          <div class="hero-eyebrow">FANTASY REAL-TIME STRATEGY // L1 SKIRMISH</div>
+          <h1 class="hero-title">CITADEL DAWN</h1>
+          <p class="hero-lead">
+            Harvest gold and lumber, raise your stronghold, clear neutral creep camps to level your Solar Commander Hero, and crush the Crimson Clan Keep.
+          </p>
+
+          <div class="diff-picks" aria-label="AI Difficulty">
+            <button type="button" class="diff-btn" data-diff="recruit">Recruit AI</button>
+            <button type="button" class="diff-btn active" data-diff="veteran">Veteran AI</button>
+            <button type="button" class="diff-btn" data-diff="warlord">Warlord AI</button>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <button id="btn-start-battle" class="primary-btn" type="button">Enter Battlefield</button>
+          </div>
+
+          <div id="entry-stats-chip" style="font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.12em;color:var(--gold);">
+            WINS 0 · BEST SCORE 0
+          </div>
+        </div>
+      </main>
+
+      <footer class="entry-footer">
+        <div class="feature-rail">
+          <div class="f-col">
+            <h3><span>◇</span> Classic RTS Controls</h3>
+            <p>Left-drag box select, Right-click to move, attack, or harvest. Pan map with WASD or clickable Minimap.</p>
+          </div>
+          <div class="f-col">
+            <h3><span>◎</span> Hero Skills (Q / W / E)</h3>
+            <p>Level your Solar Commander on creeps and cast Storm Bolt stun, Holy Nova AoE, and War Banner aura.</p>
+          </div>
+          <div class="f-col">
+            <h3><span>△</span> Economy &amp; Fog of War</h3>
+            <p>Mine Gold &amp; chop Pine Forests. Build Farms, Barracks, Guard Towers, and Altars under live Fog of War.</p>
+          </div>
+          <div class="f-col">
+            <h3><span>◷</span> Hotkeys &amp; Squads</h3>
+            <p>Ctrl+1/2/3 assign squads · 1/2/3 select · A Attack-Move · H Focus Hero · Space Focus Keep.</p>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- Match End Overlay -->
+    <section id="end-overlay" class="modal-center hidden">
+      <div class="modal-card" style="text-align:center;">
+        <div id="end-kicker" style="font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.24em;color:var(--gold);margin-bottom:8px;">VICTORY</div>
+        <h2 id="end-heading" style="margin:0 0 12px;font-size:22px;letter-spacing:0.1em;">CRIMSON CLAN VANQUISHED</h2>
+        <p id="end-stats" style="margin:0 0 10px;font-size:13.5px;"></p>
+        <p id="end-sync" style="margin:0 0 22px;font-size:12px;color:var(--cyan);"></p>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <button id="btn-end-lb" class="pill-btn" type="button">Leaderboard</button>
+          <button id="btn-end-home" class="pill-btn" type="button">Title Screen</button>
+          <button id="btn-retry" class="primary-btn" type="button" style="padding:10px 24px;font-size:13px;">Play Again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shared Cosmos Auth Modal -->
+    <section id="auth-modal" class="modal-center hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>Cosmos Identity</h2>
+          <button id="btn-close-auth" class="pill-btn" type="button">Close</button>
+        </div>
+        <div class="tab-row">
+          <button id="tab-login" class="tab-btn active" type="button">Sign In</button>
+          <button id="tab-register" class="tab-btn" type="button">Create Account</button>
+        </div>
+        <div class="field">
+          <label for="input-username">Username (2–20 characters)</label>
+          <input id="input-username" type="text" maxlength="20" autocomplete="username" placeholder="e.g. Paladin_01" />
+        </div>
+        <div class="field">
+          <label for="input-password">Password (6+ characters)</label>
+          <input id="input-password" type="password" maxlength="72" autocomplete="current-password" placeholder="Enter your password" />
+        </div>
+        <div id="avatar-wrap" class="field hidden">
+          <label>Choose Emblem</label>
+          <div id="avatar-grid" class="avatar-grid"></div>
+        </div>
+        <div id="auth-error" class="form-err hidden"></div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button id="btn-auth-submit" class="primary-btn" type="button" style="padding:10px 24px;font-size:13px;">Sign In</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Leaderboard Modal -->
+    <section id="lb-modal" class="modal-center hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>Citadel Dawn Leaderboard</h2>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-refresh-lb" class="pill-btn" type="button">Refresh</button>
+            <button id="btn-close-lb" class="pill-btn" type="button">Close</button>
+          </div>
+        </div>
+        <div id="lb-content"></div>
+      </div>
+    </section>
+
+    <div id="toast"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

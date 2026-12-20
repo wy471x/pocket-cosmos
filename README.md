@@ -13,7 +13,8 @@ pocket-cosmos/
 │   └── supabase.js             # Shared Supabase Auth & cloud profile client
 ├── games/
 │   ├── mirage-cloister/        # Game 01: 3D orthographic illusion puzzle (12 chapters)
-│   └── iron-vanguard/          # Game 02: Contra-inspired 8-way run-and-gun action (3 stages + bosses)
+│   ├── iron-vanguard/          # Game 02: Contra-inspired 8-way run-and-gun action (3 stages + bosses)
+│   └── citadel-dawn/           # Game 03: Warcraft-inspired fantasy RTS vs AI (fog of war, hero skills)
 └── supabase/
     └── migrations/             # Reproducible Postgres + RLS + leaderboard migrations
 ```
@@ -28,6 +29,7 @@ Then open:
 - **Pocket Cosmos Hub**: http://127.0.0.1:4173/
 - **Mirage Cloister**: http://127.0.0.1:4173/games/mirage-cloister/
 - **Iron Vanguard**: http://127.0.0.1:4173/games/iron-vanguard/
+- **Citadel Dawn**: http://127.0.0.1:4173/games/citadel-dawn/
 
 ## Adding a New Game (2 Steps)
 

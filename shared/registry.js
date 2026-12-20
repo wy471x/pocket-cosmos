@@ -41,4 +41,21 @@ export const GAMES = [
     status: 'live',
     accent: '#fb7185',
   },
+  {
+    id: 'citadel-dawn',
+    title: 'Citadel Dawn',
+    tagline: 'Warcraft-Inspired Fantasy Real-Time Strategy',
+    description:
+      'Harvest gold and lumber, build barracks and towers under live Fog of War, level your Solar Commander Hero on creep camps, and crush the Crimson Clan AI.',
+    path: './games/citadel-dawn/',
+    cover: './games/citadel-dawn/assets/cover.png',
+    genre: 'Fantasy RTS · vs AI',
+    chapters: 3,
+    saveKey: 'citadel_dawn_save_v1',
+    metricType: 'rts',
+    cloudSync: true,
+    featured: false,
+    status: 'live',
+    accent: '#facc15',
+  },
 ];

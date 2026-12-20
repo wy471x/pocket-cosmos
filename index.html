@@ -905,6 +905,16 @@
     }
 
     function readGameMetric(game) {
+      if (game.metricType === 'rts') {
+        try {
+          const raw = window.localStorage?.getItem(game.saveKey);
+          const parsed = raw ? JSON.parse(raw) : null;
+          const wins = Number(parsed?.wins) || 0;
+          return wins > 0 ? `${wins} Victories` : '3 AI Difficulties';
+        } catch (_) {
+          return '3 AI Difficulties';
+        }
+      }
       if (game.metricType === 'score') {
         try {
           const raw = window.localStorage?.getItem(game.saveKey);
