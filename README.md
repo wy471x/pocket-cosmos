@@ -39,3 +39,15 @@ Then open:
 ## Deployment
 
 Zero build step required. Connect this repository directly to **Vercel**, **Cloudflare Pages**, or **GitHub Pages** with the repository root as the publish directory.
+
+## YouTube Playables Export
+
+Build an offline, zero-external-network, YouTube Playables SDK-compliant `.zip` bundle (with `index.html` at archive root):
+
+```bash
+node scripts/build-youtube-playable.mjs mirage-cloister
+```
+
+Output:
+- `dist-youtube/mirage-cloister/` — unpacked build for the official Playables SDK Test Suite
+- `dist-youtube/mirage-cloister.zip` — upload-ready bundle for the YouTube Playables Developer Portal

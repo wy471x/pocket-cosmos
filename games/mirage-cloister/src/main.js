@@ -28,6 +28,7 @@ import {
 const SAVE_KEY = 'mirage_cloister_save_v2';
 
 const getSdk = () => window.OpenDesignGameSDK;
+const isYoutubeBuild = () => Boolean(window.__YOUTUBE_PLAYABLES_BUILD__ || getSdk()?.isYouTubePlayables);
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -286,21 +287,25 @@ class MirageCloisterApp {
     }
 
     const lifecycle = sdk?.lifecycle;
+    // Notify host once the first WebGL frame has been painted
+    await new Promise((resolve) => requestAnimationFrame(() => resolve()));
     lifecycle?.firstFrameReady?.();
-    lifecycle?.ready?.();
 
     const saved = await loadSave();
     this._mergeIntoLocalSave(saved);
 
-    // Restore cloud session only if a prior session exists locally (0 network calls for guests)
-    const restored = await this.cloud.restoreSession();
-    if (restored.signedIn && restored.profile) {
-      this._absorbCloudRecords(restored.profile, restored.records);
+    // Restore cloud session only outside YouTube Playables (YouTube forbids external network calls)
+    if (!isYoutubeBuild()) {
+      const restored = await this.cloud.restoreSession();
+      if (restored.signedIn && restored.profile) {
+        this._absorbCloudRecords(restored.profile, restored.records);
+      }
     }
 
     this._renderAccountUi();
     this._renderEntryPage();
     this._renderChapterList();
+    lifecycle?.ready?.();
   }
 
   _mergeIntoLocalSave(incoming) {
@@ -1279,8 +1284,13 @@ class MirageCloisterApp {
     this._renderEntryPage();
     this._renderTimer(true);
 
-    // Sync clear record to Supabase if signed in
-    const signedIn = this.cloud.isSignedIn();
+    // Report cumulative progress score to YouTube Playables when running in YT build
+    const ytScore = this.save.completedIds.length * 1000 + this.totalIllusions * 100;
+    getSdk()?.engagement?.sendScore?.(ytScore);
+
+    // Sync clear record to Supabase if signed in (disabled in YouTube Playables offline sandbox)
+    const ytBuild = isYoutubeBuild();
+    const signedIn = !ytBuild && this.cloud.isSignedIn();
     const syncPromise = signedIn
       ? this.cloud.recordChapterClear({
           chapterId: this.chapterIndex + 1,
@@ -1307,7 +1317,10 @@ class MirageCloisterApp {
           : `⏱ Clear Time ${formatDurationMs(clearTimeMs, true)} · Best ${formatDurationMs(bestMs, true)}`;
       }
       if (this.elClearSyncRow) {
-        if (signedIn) {
+        if (ytBuild) {
+          this.elClearSyncRow.classList.add('synced');
+          this.elClearSyncRow.textContent = '☁ Progress saved to YouTube Cloud';
+        } else if (signedIn) {
           this.elClearSyncRow.classList.add('synced');
           this.elClearSyncRow.textContent = '☁ Syncing record to global leaderboard...';
           syncPromise?.then((res) => {

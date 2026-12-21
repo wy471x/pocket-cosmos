@@ -1649,12 +1649,19 @@
       }
       .stage-column {
         min-height: 36dvh;
+        min-width: 0;
+        width: 100%;
       }
       .showcase-switcher {
         max-width: 100%;
-        overflow-x: auto;
+        flex-wrap: wrap;
+        justify-content: center;
+        border-radius: 16px;
         padding: 4px;
         gap: 4px;
+      }
+      .yt-playables-env .brand-wordmark {
+        display: inline;
       }
       .act-pill {
         padding: 5px 9px;
@@ -1708,6 +1715,17 @@
     }
 
     .hidden {
+      display: none !important;
+    }
+
+    /* YouTube Playables sandbox overrides (hides external links & third-party cloud UI) */
+    .yt-playables-env .cosmos-back-link,
+    .yt-playables-env .entry-nav-actions,
+    .yt-playables-env #btn-account,
+    .yt-playables-env #btn-leaderboard,
+    .yt-playables-env #btn-clear-lb,
+    .yt-playables-env #account-modal,
+    .yt-playables-env #leaderboard-modal {
       display: none !important;
     }
   </style>
