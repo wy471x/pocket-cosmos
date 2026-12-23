@@ -4,6 +4,7 @@
  */
 
 import * as THREE from '../vendor/three.module.min.js';
+import { fitModelToHeight } from './assets.js';
 
 function makeCanvasTex(size, drawFn, repX = 1, repY = 1, isColor = true) {
   const c = document.createElement('canvas');
@@ -413,6 +414,107 @@ export function createScoutMesh(texPack) {
 }
 
 /**
+ * High-Detail Rigged Ancient Chinese Terracotta Warrior Runner (GLB + native skeletal Run clip)
+ */
+export function createRealisticWarriorRunner(realAssets) {
+  const root = new THREE.Group();
+  const pivot = new THREE.Group();
+  root.add(pivot);
+
+  const gltf = realAssets.models.warrior;
+  const { wrapper, inner } = fitModelToHeight(gltf.scene, 2.08, Math.PI, true);
+  pivot.add(wrapper);
+
+  const mixer = new THREE.AnimationMixer(inner);
+  const runClip =
+    gltf.animations?.find((c) => /run/i.test(c.name)) ||
+    gltf.animations?.find((c) => /walk/i.test(c.name)) ||
+    gltf.animations?.[0];
+  if (runClip) {
+    const action = mixer.clipAction(runClip);
+    action.play();
+  }
+
+  // Glowing Imperial Jade Scroll strapped diagonally across the warrior's back
+  const bronzeMat = new THREE.MeshStandardMaterial({ color: '#d4a348', roughness: 0.34, metalness: 0.72 });
+  const scrollGroup = new THREE.Group();
+  const scrollTube = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.062, 0.062, 0.58, 14),
+    new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#059669', emissiveIntensity: 0.5, roughness: 0.24, metalness: 0.2 }),
+  );
+  const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.055, 12), bronzeMat);
+  capT.position.y = 0.3;
+  const capB = capT.clone();
+  capB.position.y = -0.3;
+  scrollGroup.add(scrollTube, capT, capB);
+  scrollGroup.rotation.z = 0.58;
+  scrollGroup.position.set(0, 1.32, 0.24);
+  pivot.add(scrollGroup);
+
+  const shieldMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1.24, 24, 18),
+    new THREE.MeshStandardMaterial({
+      color: '#34d399',
+      emissive: '#059669',
+      emissiveIntensity: 0.42,
+      transparent: true,
+      opacity: 0.24,
+      roughness: 0.14,
+    }),
+  );
+  shieldMesh.position.y = 1.08;
+  shieldMesh.visible = false;
+
+  const flameMesh = new THREE.Mesh(
+    new THREE.ConeGeometry(0.95, 2.6, 16),
+    new THREE.MeshBasicMaterial({ color: '#ff7b00', transparent: true, opacity: 0.42 }),
+  );
+  flameMesh.rotation.x = -Math.PI / 2;
+  flameMesh.position.set(0, 1.1, -0.35);
+  flameMesh.visible = false;
+
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.56, 20),
+    new THREE.MeshBasicMaterial({ color: '#0f172a', transparent: true, opacity: 0.38 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.025;
+
+  pivot.add(shieldMesh, flameMesh);
+  root.add(shadow);
+
+  return { root, pivot, inner, mixer, isGlb: true, shieldMesh, flameMesh, shadow };
+}
+
+/**
+ * High-Detail Realistic Bengal Tiger Pursuers (GLB Pack in Temple-Run V-Formation)
+ */
+export function createRealisticTigerPursuers(realAssets) {
+  const pack = new THREE.Group();
+  const gltf = realAssets.models.tiger;
+  const beasts = [];
+  const offsets = [
+    { x: 0, z: 0, h: 1.32 },
+    { x: -1.48, z: 0.72, h: 1.15 },
+    { x: 1.48, z: 0.72, h: 1.15 },
+  ];
+
+  const shadowMat = new THREE.MeshBasicMaterial({ color: '#0f172a', transparent: true, opacity: 0.34 });
+  for (const off of offsets) {
+    const g = new THREE.Group();
+    const { wrapper } = fitModelToHeight(gltf.scene, off.h, Math.PI, false);
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.65, 16), shadowMat);
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.y = 0.02;
+    g.add(wrapper, sh);
+    g.position.set(off.x, 0, off.z);
+    pack.add(g);
+    beasts.push({ group: g, legs: null, phase: Math.random() * 6 });
+  }
+  return { pack, beasts };
+}
+
+/**
  * Realistic Sculpted Ancient Bronze Guardian Lions (青铜镇关石狮兽)
  */
 export function createPursuerPack() {
@@ -539,15 +641,15 @@ export function createPowerUpMesh(kind) {
  * Authentic Ming Dynasty Great Wall Watchtower Corner (敌楼)
  * Thick weathered brick walls, crimson lacquer pillars, sweeping curved tile roof (歇山顶飞檐) & silk lanterns!
  */
-export function createWatchtowerCorner(width, texPack, openLeft, openRight) {
+export function createWatchtowerCorner(width, texPack, openLeft, openRight, realAssets = null) {
   const g = new THREE.Group();
-  const stoneMat = new THREE.MeshStandardMaterial({
+  const stoneMat = realAssets?.materials?.wallStone || new THREE.MeshStandardMaterial({
     map: texPack.brickSide,
     bumpMap: texPack.brickBump,
     bumpScale: 0.08,
     roughness: 0.88,
   });
-  const floorMat = new THREE.MeshStandardMaterial({
+  const floorMat = realAssets?.materials?.roadPaving || new THREE.MeshStandardMaterial({
     map: texPack.flagstone,
     bumpMap: texPack.flagstoneBump,
     bumpScale: 0.06,
@@ -607,50 +709,77 @@ export function createWatchtowerCorner(width, texPack, openLeft, openRight) {
     g.add(rightBlock);
   }
 
-  // 4 Cylindrical Crimson Lacquer Pillars with Stone Bases & Brackets (斗拱)
-  const off = width / 2 - 0.55;
-  for (const [cx, cz] of [[-off, -off], [off, -off], [-off, off], [off, off]]) {
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.45, 12), stoneMat);
-    plinth.position.set(cx, 0.225, cz);
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 5.1, 14), crimsonWood);
-    col.position.set(cx, 2.95, cz);
-    col.castShadow = true;
-    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.68), goldTrim);
-    bracket.position.set(cx, 5.38, cz);
-    g.add(plinth, col, bracket);
+  // Grounded Imperial Gate Tower Fortress seated directly on the Great Wall Watchtower back parapet!
+  if (realAssets?.models?.gateTower) {
+    // Solid masonry bastion platform rising behind the turn lane so the gatehouse sits rock-solid
+    const bastion = new THREE.Mesh(new THREE.BoxGeometry(width + 1.4, 8.0, 2.8), stoneMat);
+    bastion.position.set(0, -1.8, -width / 2 - 1.1);
+    bastion.receiveShadow = true;
+    bastion.castShadow = true;
+    g.add(bastion);
+
+    const { wrapper: gatehouse } = fitModelToHeight(realAssets.models.gateTower.scene, 8.8, 0, false);
+    gatehouse.position.set(0, 2.15, -width / 2 - 0.95);
+    g.add(gatehouse);
+  } else {
+    // Fallback procedural Ming Watchtower roof & pillars
+    const off = width / 2 - 0.55;
+    for (const [cx, cz] of [[-off, -off], [off, -off], [-off, off], [off, off]]) {
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.45, 12), stoneMat);
+      plinth.position.set(cx, 0.225, cz);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 5.1, 14), crimsonWood);
+      col.position.set(cx, 2.95, cz);
+      col.castShadow = true;
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.68), goldTrim);
+      bracket.position.set(cx, 5.38, cz);
+      g.add(plinth, col, bracket);
+    }
+
+    const eavePts = [
+      new THREE.Vector2(0.0, 2.2),
+      new THREE.Vector2(1.4, 1.4),
+      new THREE.Vector2(3.1, 0.62),
+      new THREE.Vector2(4.65, 0.08),
+      new THREE.Vector2(5.15, 0.24),
+    ];
+    const roofGeo = new THREE.LatheGeometry(eavePts, 4);
+    const roof = new THREE.Mesh(roofGeo, roofMat);
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = 5.45;
+    roof.castShadow = true;
+    g.add(roof);
+
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), goldTrim);
+    finial.position.y = 7.75;
+    g.add(finial);
   }
 
-  // Traditional Curved Chinese Sweeping Pagoda Roof via LatheGeometry!
-  const eavePts = [
-    new THREE.Vector2(0.0, 2.2),
-    new THREE.Vector2(1.4, 1.4),
-    new THREE.Vector2(3.1, 0.62),
-    new THREE.Vector2(4.65, 0.08),
-    new THREE.Vector2(5.15, 0.24), // Upturned eaves (飞檐)!
-  ];
-  const roofGeo = new THREE.LatheGeometry(eavePts, 4);
-  const roof = new THREE.Mesh(roofGeo, roofMat);
-  roof.rotation.y = Math.PI / 4;
-  roof.position.y = 5.45;
-  roof.castShadow = true;
-  g.add(roof);
-
-  // Ornamental Ridge Finial
-  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), goldTrim);
-  finial.position.y = 7.75;
-  g.add(finial);
+  // Single Carved Imperial Stone Guardian Lion Pair flanking the back Watchtower bastion (lion.glb is already a matched pair!)
+  if (realAssets?.models?.lion) {
+    const { wrapper: lionPair } = fitModelToHeight(realAssets.models.lion.scene, 1.55, 0, false);
+    lionPair.scale.x *= 1.55;
+    lionPair.position.set(0, 0.02, -width / 2 + 1.15);
+    g.add(lionPair);
+  }
 
   // Ribbed Silk Red Lanterns & Golden Direction Beacons
   const addDirectionBeacon = (dirX) => {
-    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), lanternMat);
-    lantern.scale.set(1.0, 1.25, 1.0);
-    lantern.position.set(dirX * (width / 2 - 0.35), 4.15, 0);
-    const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.1, 10), goldTrim);
-    capT.position.set(dirX * (width / 2 - 0.35), 4.56, 0);
-    const chevron = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.9, 8), goldTrim);
+    if (realAssets?.models?.lantern) {
+      const { wrapper: lan } = fitModelToHeight(realAssets.models.lantern.scene, 1.25, 0, false);
+      lan.position.set(dirX * (width / 2 - 0.38), 2.35, -width / 2 + 0.65);
+      g.add(lan);
+    } else {
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), lanternMat);
+      lantern.scale.set(1.0, 1.25, 1.0);
+      lantern.position.set(dirX * (width / 2 - 0.35), 4.15, 0);
+      const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.1, 10), goldTrim);
+      capT.position.set(dirX * (width / 2 - 0.35), 4.56, 0);
+      g.add(lantern, capT);
+    }
+    const chevron = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 10), goldTrim);
     chevron.rotation.z = dirX < 0 ? Math.PI / 2 : -Math.PI / 2;
-    chevron.position.set(dirX * 1.45, 2.7, -width / 2 + 1.0);
-    g.add(lantern, capT, chevron);
+    chevron.position.set(dirX * 1.55, 2.55, -width / 2 + 0.95);
+    g.add(chevron);
   };
   if (openLeft) addDirectionBeacon(-1);
   if (openRight) addDirectionBeacon(1);
@@ -664,7 +793,7 @@ export function createWatchtowerCorner(width, texPack, openLeft, openRight) {
  *  - 'high_slide': Crimson Carved Gatehouse Beam & Hanging Silk War Banner
  *  - 'pillar': Stacked Siege Barrels & Weathered Masonry Rubble Column
  */
-export function createObstacleMesh(kind, width, texPack) {
+export function createObstacleMesh(kind, width, texPack, realAssets = null) {
   const g = new THREE.Group();
   const woodMat = new THREE.MeshStandardMaterial({
     map: texPack.woodBeam,
@@ -673,7 +802,7 @@ export function createObstacleMesh(kind, width, texPack) {
     roughness: 0.72,
   });
   const ironMat = new THREE.MeshStandardMaterial({ color: '#2b303a', roughness: 0.45, metalness: 0.72 });
-  const stoneMat = new THREE.MeshStandardMaterial({
+  const stoneMat = realAssets?.materials?.wallStone || new THREE.MeshStandardMaterial({
     map: texPack.brickSide,
     bumpMap: texPack.brickBump,
     bumpScale: 0.07,
@@ -740,21 +869,26 @@ export function createObstacleMesh(kind, width, texPack) {
     emblem.position.set(0, 1.98, 0.37);
     g.add(mainBeam, subBeam, banner, emblem);
   } else {
-    // Weathered Stone Watch-Pillar + Wooden Garrison Barrel Stack
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 1.15, 12), stoneMat);
-    base.position.y = 0.58;
+    // Authentic Single-Lane Weathered Stone Beacon Pillar + Iron Fire Cauldron
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.05, 1.16), stoneMat);
+    base.position.y = 0.525;
     base.castShadow = true;
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.66, 1.45, 12), stoneMat);
-    upper.position.y = 1.82;
+    base.receiveShadow = true;
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.38, 0.92), stoneMat);
+    upper.position.y = 1.72;
     upper.castShadow = true;
-    const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.3, 0.32, 12), ironMat);
+    upper.receiveShadow = true;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.16, 1.12), realAssets?.materials?.copingStone || stoneMat);
+    cap.position.y = 2.46;
+    const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.28, 0.3, 14), ironMat);
     brazier.position.y = 2.68;
     const ember = new THREE.Mesh(
-      new THREE.SphereGeometry(0.28, 10, 8),
-      new THREE.MeshBasicMaterial({ color: '#ff7b00' }),
+      new THREE.SphereGeometry(0.28, 12, 10),
+      new THREE.MeshStandardMaterial({ color: '#ff5500', emissive: '#ff4500', emissiveIntensity: 1.6, roughness: 0.4 }),
     );
-    ember.position.y = 2.92;
-    g.add(base, upper, brazier, ember);
+    ember.scale.set(1, 1.35, 1);
+    ember.position.y = 2.94;
+    g.add(base, upper, cap, brazier, ember);
   }
   return g;
 }
@@ -763,14 +897,15 @@ export function createObstacleMesh(kind, width, texPack) {
  * Realistic Craggy Displaced Mountain Range Ring with Vertex-Colored Rock, Pine Slopes & Valley Mist!
  * Replaces low-poly cones completely.
  */
-export function createMountainRing() {
+export function createMountainRing(realAssets = null) {
   const group = new THREE.Group();
 
-  const buildRidgeBand = (innerR, outerR, heightScale, seed, lowCol, midCol, highCol) => {
-    const segsAround = 72;
-    const segsRadial = 14;
+  const buildRidgeBand = (innerR, outerR, heightScale, seed, lowCol, midCol, highCol, usePbrCliff = false) => {
+    const segsAround = 128;
+    const segsRadial = 22;
     const geo = new THREE.BufferGeometry();
     const positions = [];
+    const uvs = [];
     const colors = [];
     const indices = [];
 
@@ -782,24 +917,26 @@ export function createMountainRing() {
     for (let r = 0; r <= segsRadial; r += 1) {
       const rf = r / segsRadial;
       const radius = innerR + (outerR - innerR) * rf;
-      // Mountain ridge profile peaks in the middle of the ring and tapers smoothly at edges
-      const ridgeEnvelope = Math.sin(rf * Math.PI);
+      const ridgeEnvelope = Math.pow(Math.sin(rf * Math.PI), 0.85);
 
       for (let a = 0; a <= segsAround; a += 1) {
         const ang = (a % segsAround) / segsAround * Math.PI * 2;
-        const n1 = Math.sin(ang * 5 + seed) * 0.34 + Math.cos(ang * 8 - seed * 1.4) * 0.24;
-        const n2 = Math.sin(ang * 13 + seed * 2.1) * 0.14 * Math.sin(rf * Math.PI);
-        const n3 = Math.cos(ang * 21 - seed) * 0.07;
-        const ridgeSharp = Math.pow(Math.abs(Math.sin(ang * 4 + seed * 0.6)), 1.4) * 0.32;
-        const hNorm = Math.max(0, (0.48 + n1 + n2 + n3 + ridgeSharp) * ridgeEnvelope);
-        const y = -26 + hNorm * heightScale;
+        // Multi-octave craggy Yan Mountain fBm ridgelines (natural jagged granite peaks!)
+        const f1 = Math.sin(ang * 5 + seed) * 0.28 + Math.cos(ang * 9 - seed * 1.4) * 0.22;
+        const f2 = Math.sin(ang * 14 + seed * 2.3 + rf * 3.1) * 0.14;
+        const f3 = Math.cos(ang * 23 - seed * 0.9 - rf * 4.5) * 0.08;
+        const f4 = Math.sin(ang * 37 + seed * 1.7 + rf * 7.2) * 0.04;
+        const ridgeSharp = Math.pow(1 - Math.abs(Math.sin(ang * 4 + seed * 0.7)), 1.7) * 0.36;
+        const hNorm = Math.max(0, (0.44 + f1 + f2 + f3 + f4 + ridgeSharp) * ridgeEnvelope);
+        const y = -28 + hNorm * heightScale;
 
         positions.push(Math.cos(ang) * radius, y, Math.sin(ang) * radius);
+        uvs.push(a / segsAround, rf);
 
-        if (hNorm < 0.42) {
-          tmp.copy(cLow).lerp(cMid, hNorm / 0.42);
+        if (hNorm < 0.38) {
+          tmp.copy(cLow).lerp(cMid, hNorm / 0.38);
         } else {
-          tmp.copy(cMid).lerp(cHigh, Math.min(1, (hNorm - 0.42) / 0.58));
+          tmp.copy(cMid).lerp(cHigh, Math.min(1, (hNorm - 0.38) / 0.62));
         }
         colors.push(tmp.r, tmp.g, tmp.b);
       }
@@ -817,39 +954,48 @@ export function createMountainRing() {
     }
 
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     geo.setIndex(indices);
     geo.computeVertexNormals();
 
-    return new THREE.Mesh(
-      geo,
-      new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.94,
-        metalness: 0.02,
-        side: THREE.DoubleSide,
-      }),
-    );
+    const mat = usePbrCliff && realAssets?.materials?.cliffRock
+      ? realAssets.materials.cliffRock
+      : new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.94,
+          metalness: 0.02,
+          side: THREE.DoubleSide,
+        });
+    return new THREE.Mesh(geo, mat);
   };
 
-  // Near rolling granite-and-pine Yan Mountains slopes (zero seam, natural silhouette!)
-  group.add(buildRidgeBand(38, 108, 34, 1.2, '#243028', '#524b44', '#b08666'));
+  // Near craggy granite-and-pine Yan Mountains slopes (real Poly Haven photogrammetry cliff rock!)
+  group.add(buildRidgeBand(30, 108, 38, 1.2, '#3d4c3b', '#867e72', '#d4ae8a', true));
   // Distant hazy sunset mountain peaks
-  group.add(buildRidgeBand(88, 175, 50, 4.7, '#34324a', '#78535c', '#d9936a'));
+  group.add(buildRidgeBand(86, 185, 58, 4.7, '#4a4458', '#8a6868', '#e6a67e', true));
 
-  // Soft glowing golden mist layer floating in the valley abyss beneath the Great Wall
-  const mistGeo = new THREE.RingGeometry(12, 160, 48);
+  // Soft radial-faded golden cloud sea nestled deep in the valley abyss (zero hard edge!)
+  const mistTex = makeCanvasTex(256, (ctx, s) => {
+    const g = ctx.createRadialGradient(s / 2, s / 2, s * 0.08, s / 2, s / 2, s * 0.5);
+    g.addColorStop(0, 'rgba(232, 174, 132, 0.52)');
+    g.addColorStop(0.55, 'rgba(218, 152, 114, 0.34)');
+    g.addColorStop(1, 'rgba(195, 130, 100, 0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+  }, 1, 1, true);
+  const mistGeo = new THREE.PlaneGeometry(340, 340);
   mistGeo.rotateX(-Math.PI / 2);
   const mistMesh = new THREE.Mesh(
     mistGeo,
     new THREE.MeshBasicMaterial({
-      color: '#e8a878',
+      map: mistTex,
       transparent: true,
-      opacity: 0.38,
+      depthWrite: false,
       side: THREE.DoubleSide,
     }),
   );
-  mistMesh.position.y = -13.5;
+  mistMesh.position.y = -15.5;
   group.add(mistMesh);
 
   return group;

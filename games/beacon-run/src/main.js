@@ -13,9 +13,12 @@ import {
   turnRightDir,
 } from './wall.js';
 import { BeaconAudio } from './audio.js';
+import { loadRealisticAssetBundle } from './assets.js';
 import {
   createMountainRing,
   createPursuerPack,
+  createRealisticTigerPursuers,
+  createRealisticWarriorRunner,
   createScoutMesh,
   createWallTextures,
   makeSunsetSkyTexture,
@@ -116,6 +119,8 @@ class BeaconRunApp {
     this.scene.add(this.rimLight);
 
     this.texPack = createWallTextures();
+    this.realAssets = null;
+    this.realAssetsReady = false;
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
 
@@ -187,6 +192,7 @@ class BeaconRunApp {
     this._cacheDom();
     this._bindEvents();
     this._resetRun(false);
+    this._loadRealisticAssets();
     this._resize();
     this._initCloud();
     this._renderEntryUi();
@@ -327,12 +333,66 @@ class BeaconRunApp {
     this.camera.updateProjectionMatrix();
   }
 
+  async _loadRealisticAssets() {
+    try {
+      const bundle = await loadRealisticAssetBundle(this.renderer);
+      this.realAssets = bundle;
+
+      if (bundle.sunsetSky) {
+        this.scene.background = bundle.sunsetSky;
+        if (this.scene.backgroundRotation) {
+          this.scene.backgroundRotation.y = Math.PI * 0.72;
+        }
+      }
+      if (bundle.envMap) {
+        this.scene.environment = bundle.envMap;
+        this.hemiLight.intensity = 0.72;
+        this.sunLight.intensity = 2.05;
+        this.renderer.toneMappingExposure = 1.28;
+      }
+      this.scene.fog = new THREE.Fog('#c88a64', 58, 210);
+
+      // Upgrade mountain ranges with real Poly Haven photogrammetry cliff rock PBR!
+      if (this.mountains) this.scene.remove(this.mountains);
+      this.mountains = createMountainRing(bundle);
+      this.scene.add(this.mountains);
+
+      // Upgrade runner to rigged high-detail Ancient Chinese Terracotta Warrior!
+      if (bundle.models.warrior) {
+        this.scene.remove(this.scout.root);
+        this.scout = createRealisticWarriorRunner(bundle);
+        this.scene.add(this.scout.root);
+      }
+
+      // Upgrade pursuers to high-detail realistic Bengal Tigers!
+      if (bundle.models.tiger) {
+        this.scene.remove(this.pursuers.pack);
+        this.pursuers = createRealisticTigerPursuers(bundle);
+        this.scene.add(this.pursuers.pack);
+      }
+
+      // Rebuild active title wall immediately so PBR stone, paving, pines, lanterns & gate tower appear
+      if (this.phase === 'title') {
+        this._resetRun(false);
+      } else {
+        this._updateVisuals(0.016, true);
+      }
+    } catch (err) {
+      console.warn('Realistic asset bundle fallback:', err);
+    } finally {
+      this.realAssetsReady = true;
+    }
+  }
+
   _disposeSegment(seg) {
     this.worldGroup.remove(seg.group);
     seg.group.traverse?.((c) => {
-      if (c.geometry) c.geometry.dispose?.();
-      if (Array.isArray(c.material)) c.material.forEach((m) => m.dispose?.());
-      else if (c.material) c.material.dispose?.();
+      if (c.geometry && !c.geometry.userData?.shared) c.geometry.dispose?.();
+      if (Array.isArray(c.material)) {
+        c.material.forEach((m) => { if (m && !m.userData?.shared) m.dispose?.(); });
+      } else if (c.material && !c.material.userData?.shared) {
+        c.material.dispose?.();
+      }
     });
   }
 
@@ -356,6 +416,7 @@ class BeaconRunApp {
       dir: 0,
       index: this.segIndexCounter++,
       texPack: this.texPack,
+      realAssets: this.realAssets,
     });
     this.worldGroup.add(first.group);
     this.segments.push(first);
@@ -464,6 +525,7 @@ class BeaconRunApp {
       dir: nextDir,
       index: this.segIndexCounter++,
       texPack: this.texPack,
+      realAssets: this.realAssets,
     });
     this.worldGroup.add(nextSeg.group);
     this.segments.push(nextSeg);
@@ -806,33 +868,47 @@ class BeaconRunApp {
     this.scout.root.rotation.y = d.yaw;
 
     const sliding = this.runner.slideTimer > 0;
-    const stride = Math.sin(this.time * 15);
-    if (sliding) {
-      this.scout.pivot.rotation.x = -1.05;
-      this.scout.pivot.position.y = -0.25;
-      this.scout.legL.rotation.x = 0.2;
-      this.scout.legR.rotation.x = -0.2;
+    if (this.scout.isGlb) {
+      if (this.scout.mixer) {
+        const animRate = this.dashTimer > 0 ? 1.85 : this.phase === 'title' ? 1.0 : 1.35;
+        this.scout.mixer.update(dt * animRate);
+      }
+      if (sliding) {
+        this.scout.pivot.rotation.x = -1.1;
+        this.scout.pivot.position.y = -0.32;
+      } else {
+        this.scout.pivot.rotation.x = 0.08;
+        this.scout.pivot.position.y = 0;
+      }
     } else {
-      this.scout.pivot.rotation.x = 0.14;
-      this.scout.pivot.position.y = this.runner.onGround ? Math.abs(Math.sin(this.time * 15)) * 0.14 : 0.08;
-      this.scout.legL.rotation.x = stride * 0.85;
-      this.scout.legR.rotation.x = -stride * 0.85;
-      this.scout.armL.rotation.x = -stride * 0.85;
-      this.scout.armR.rotation.x = stride * 0.85;
-    }
-    if (this.scout.capeSegs) {
-      this.scout.capeSegs.forEach((seg, idx) => {
-        seg.rotation.x = (idx === 0 ? 0.34 : 0.08) + Math.sin(this.time * 16 - idx * 0.9) * (0.12 + idx * 0.04);
-      });
-    } else {
-      this.scout.cape.rotation.x = 0.3 + Math.sin(this.time * 22) * 0.14;
+      const stride = Math.sin(this.time * 15);
+      if (sliding) {
+        this.scout.pivot.rotation.x = -1.05;
+        this.scout.pivot.position.y = -0.25;
+        this.scout.legL.rotation.x = 0.2;
+        this.scout.legR.rotation.x = -0.2;
+      } else {
+        this.scout.pivot.rotation.x = 0.14;
+        this.scout.pivot.position.y = this.runner.onGround ? Math.abs(Math.sin(this.time * 15)) * 0.14 : 0.08;
+        this.scout.legL.rotation.x = stride * 0.85;
+        this.scout.legR.rotation.x = -stride * 0.85;
+        this.scout.armL.rotation.x = -stride * 0.85;
+        this.scout.armR.rotation.x = stride * 0.85;
+      }
+      if (this.scout.capeSegs) {
+        this.scout.capeSegs.forEach((seg, idx) => {
+          seg.rotation.x = (idx === 0 ? 0.34 : 0.08) + Math.sin(this.time * 16 - idx * 0.9) * (0.12 + idx * 0.04);
+        });
+      } else if (this.scout.cape) {
+        this.scout.cape.rotation.x = 0.3 + Math.sin(this.time * 22) * 0.14;
+      }
     }
     this.scout.shieldMesh.visible = this.hasShield;
     this.scout.flameMesh.visible = this.dashTimer > 0;
     this.scout.shadow.position.y = Math.max(-wp.y + 0.04, 0.04);
 
-    // Pursuing Sculpted Bronze Guardian Lions (articulated 4-leg gallop!)
-    const chaseLag = this.stumbleTimer > 0 ? 2.95 : 8.2;
+    // Pursuing Realistic Bengal Tigers (or fallback Sculpted Bronze Lions)
+    const chaseLag = this.stumbleTimer > 0 ? 2.65 : 8.2;
     const beastPos = localToWorld(seg, this.runner.segDist - chaseLag, this.runner.laneX * 0.55, 0);
     this.pursuers.pack.position.set(beastPos.x, 0, beastPos.z);
     this.pursuers.pack.rotation.y = d.yaw;
