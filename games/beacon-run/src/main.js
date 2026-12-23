@@ -83,30 +83,64 @@ class BeaconRunApp {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
     this.scene.background = makeSunsetSkyTexture();
-    this.scene.fog = new THREE.Fog('#c87654', 36, 132);
+    this.scene.fog = new THREE.Fog('#c87e5a', 42, 155);
 
-    this.camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.1, 220);
+    this.camera = new THREE.PerspectiveCamera(66, 16 / 9, 0.1, 240);
 
-    // Golden-hour sunset lighting
-    this.hemiLight = new THREE.HemisphereLight('#ffe8c2', '#3d3352', 1.2);
+    // Golden-hour sunset lighting with real-time directional shadows
+    this.hemiLight = new THREE.HemisphereLight('#ffebd1', '#38304a', 1.05);
     this.scene.add(this.hemiLight);
-    this.sunLight = new THREE.DirectionalLight('#ffd28a', 1.25);
-    this.sunLight.position.set(28, 36, 18);
+    this.sunLight = new THREE.DirectionalLight('#ffd08a', 1.65);
+    this.sunLight.position.set(22, 32, 16);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.camera.near = 2;
+    this.sunLight.shadow.camera.far = 90;
+    this.sunLight.shadow.camera.left = -24;
+    this.sunLight.shadow.camera.right = 24;
+    this.sunLight.shadow.camera.top = 24;
+    this.sunLight.shadow.camera.bottom = -24;
+    this.sunLight.shadow.bias = -0.0005;
     this.scene.add(this.sunLight);
+    this.scene.add(this.sunLight.target);
+
+    this.rimLight = new THREE.DirectionalLight('#ff8f5c', 0.55);
+    this.rimLight.position.set(-18, 12, -24);
+    this.scene.add(this.rimLight);
 
     this.texPack = createWallTextures();
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
 
-    // Distant misty ink-wash mountains centered around player
+    // Distant craggy displaced mountain ranges centered around player
     this.mountains = createMountainRing();
     this.scene.add(this.mountains);
 
-    // Scout runner & pursuing Bronze War-Beasts
-    this.scout = createScoutMesh();
+    // Floating sunset atmospheric ember/dust motes
+    const moteCount = 90;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i += 1) {
+      motePos[i * 3] = (Math.random() - 0.5) * 32;
+      motePos[i * 3 + 1] = Math.random() * 12;
+      motePos[i * 3 + 2] = (Math.random() - 0.5) * 32;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    this.motes = new THREE.Points(
+      moteGeo,
+      new THREE.PointsMaterial({ color: '#ffd89b', size: 2.2, transparent: true, opacity: 0.65, sizeAttenuation: false }),
+    );
+    this.scene.add(this.motes);
+
+    // Sculpted Scout runner & pursuing Bronze Guardian Lions
+    this.scout = createScoutMesh(this.texPack);
     this.scene.add(this.scout.root);
     this.pursuers = createPursuerPack();
     this.scene.add(this.pursuers.pack);
@@ -786,23 +820,40 @@ class BeaconRunApp {
       this.scout.armL.rotation.x = -stride * 0.85;
       this.scout.armR.rotation.x = stride * 0.85;
     }
-    this.scout.cape.rotation.x = 0.3 + Math.sin(this.time * 22) * 0.14;
+    if (this.scout.capeSegs) {
+      this.scout.capeSegs.forEach((seg, idx) => {
+        seg.rotation.x = (idx === 0 ? 0.34 : 0.08) + Math.sin(this.time * 16 - idx * 0.9) * (0.12 + idx * 0.04);
+      });
+    } else {
+      this.scout.cape.rotation.x = 0.3 + Math.sin(this.time * 22) * 0.14;
+    }
     this.scout.shieldMesh.visible = this.hasShield;
     this.scout.flameMesh.visible = this.dashTimer > 0;
     this.scout.shadow.position.y = Math.max(-wp.y + 0.04, 0.04);
 
-    // Pursuing Shadow Bronze Beasts (close behind when stumbleTimer > 0!)
-    const chaseLag = this.stumbleTimer > 0 ? 2.85 : 7.8;
+    // Pursuing Sculpted Bronze Guardian Lions (articulated 4-leg gallop!)
+    const chaseLag = this.stumbleTimer > 0 ? 2.95 : 8.2;
     const beastPos = localToWorld(seg, this.runner.segDist - chaseLag, this.runner.laneX * 0.55, 0);
     this.pursuers.pack.position.set(beastPos.x, 0, beastPos.z);
     this.pursuers.pack.rotation.y = d.yaw;
     this.pursuers.pack.visible = this.stumbleTimer > 0 || this.phase === 'title';
     for (const b of this.pursuers.beasts) {
-      b.group.position.y = Math.abs(Math.sin(this.time * 13 + b.phase)) * 0.32;
+      const gallop = Math.sin(this.time * 14 + b.phase);
+      b.group.position.y = Math.abs(gallop) * 0.28;
+      b.group.rotation.x = gallop * 0.12;
+      if (b.legs) {
+        for (const l of b.legs) {
+          l.leg.rotation.x = (l.isFront ? 1 : -1) * gallop * 0.65;
+        }
+      }
     }
 
-    // Keep distant mountains centered on runner so horizon never runs out
+    // Track real-time sun shadow frustum, distant mountains & sunset dust motes around runner
     this.mountains.position.set(wp.x, 0, wp.z);
+    this.motes.position.set(wp.x, 0, wp.z);
+    this.sunLight.position.set(wp.x + 18, 28, wp.z + 14);
+    this.sunLight.target.position.set(wp.x, 0, wp.z - 6);
+    this.sunLight.target.updateMatrixWorld();
 
     // Smooth 90° camera whip behind Scout
     if (instant) {

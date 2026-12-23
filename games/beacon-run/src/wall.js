@@ -51,11 +51,30 @@ export function buildWallSegment({ origin, dir, index, texPack, rng = Math.rando
   group.position.set(origin.x, 0, origin.z);
   group.rotation.y = d.yaw;
 
-  const stoneMat = new THREE.MeshLambertMaterial({ map: texPack.brickSide });
-  const floorMat = new THREE.MeshLambertMaterial({ map: texPack.flagstone });
-  const merlonMat = new THREE.MeshLambertMaterial({ map: texPack.brickSide });
-  const fireMat = new THREE.MeshBasicMaterial({ color: '#ff8a1f' });
-  const lanternMat = new THREE.MeshBasicMaterial({ color: '#ff4d4f' });
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: texPack.brickSide,
+    bumpMap: texPack.brickBump,
+    bumpScale: 0.08,
+    roughness: 0.88,
+  });
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: texPack.flagstone,
+    bumpMap: texPack.flagstoneBump,
+    bumpScale: 0.06,
+    roughness: 0.84,
+  });
+  const merlonMat = stoneMat;
+  const copingMat = new THREE.MeshStandardMaterial({ color: '#9ca0a6', roughness: 0.82 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: '#272b33', roughness: 0.48, metalness: 0.72 });
+  const fireMat = new THREE.MeshBasicMaterial({ color: '#ff7b00' });
+  const lanternMat = new THREE.MeshStandardMaterial({
+    color: '#ff4238',
+    emissive: '#ff3300',
+    emissiveIntensity: 0.9,
+    roughness: 0.38,
+  });
+  const pineMat = new THREE.MeshStandardMaterial({ color: '#26422c', roughness: 0.92 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#4a3222', roughness: 0.9 });
 
   const obstacles = [];
   const coins = [];
@@ -135,31 +154,54 @@ export function buildWallSegment({ origin, dir, index, texPack, rng = Math.rando
     if (slabLen < 0.2) return;
     const mid = (s0 + s1) / 2;
     const slab = new THREE.Mesh(
-      new THREE.BoxGeometry(WALL_WIDTH, 4.0, slabLen),
+      new THREE.BoxGeometry(WALL_WIDTH, 6.0, slabLen),
       [stoneMat, stoneMat, floorMat, stoneMat, stoneMat, stoneMat],
     );
-    slab.position.set(0, -2.0, -mid);
+    slab.position.set(0, -3.0, -mid);
+    slab.receiveShadow = true;
     group.add(slab);
 
-    // Side parapet bases + iconic Great Wall crenellations (垛口)
+    // Side parapet bases + authentic Great Wall crenellations (垛口) with beveled stone coping
     for (const side of [-1, 1]) {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, slabLen), merlonMat);
-      curb.position.set(side * (WALL_WIDTH / 2 - 0.21), 0.275, -mid);
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, slabLen), merlonMat);
+      curb.position.set(side * (WALL_WIDTH / 2 - 0.23), 0.28, -mid);
+      curb.castShadow = true;
+      curb.receiveShadow = true;
       group.add(curb);
     }
-    for (let z = s0 + 1.2; z < s1 - 1.0; z += 3.2) {
+    for (let z = s0 + 1.4; z < s1 - 1.0; z += 3.2) {
       for (const side of [-1, 1]) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.72, 1.45), merlonMat);
-        m.position.set(side * (WALL_WIDTH / 2 - 0.22), 0.9, -z);
-        group.add(m);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.74, 1.5), merlonMat);
+        m.position.set(side * (WALL_WIDTH / 2 - 0.24), 0.92, -z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 1.58), copingMat);
+        cap.position.set(side * (WALL_WIDTH / 2 - 0.24), 1.32, -z);
+        group.add(m, cap);
       }
-      // Periodic warm glowing lanterns / beacon torches along battlements
+      // Periodic warm silk lanterns, iron fire braziers & cliffside mountain pines!
       if (Math.floor(z) % 12 < 3) {
-        const l = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), lanternMat);
-        l.position.set(-(WALL_WIDTH / 2 - 0.22), 1.55, -z);
-        const f = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 6), fireMat);
-        f.position.set(WALL_WIDTH / 2 - 0.22, 1.55, -z);
-        group.add(l, f);
+        const l = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), lanternMat);
+        l.scale.set(1, 1.25, 1);
+        l.position.set(-(WALL_WIDTH / 2 - 0.24), 1.66, -z);
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.14, 0.2, 10), ironMat);
+        bowl.position.set(WALL_WIDTH / 2 - 0.24, 1.45, -z);
+        const f = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.52, 8), fireMat);
+        f.position.set(WALL_WIDTH / 2 - 0.24, 1.78, -z);
+        group.add(l, bowl, f);
+
+        // Weathered mountain pine clinging to the cliffside beside the Great Wall
+        const sidePine = Math.floor(z) % 24 < 12 ? 1 : -1;
+        const pine = new THREE.Group();
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 2.2, 8), trunkMat);
+        tr.position.y = 1.1;
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2.2, 10), pineMat);
+        c1.position.y = 2.4;
+        const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.8, 10), pineMat);
+        c2.position.y = 3.5;
+        pine.add(tr, c1, c2);
+        pine.position.set(sidePine * (WALL_WIDTH / 2 + 2.6), -4.2, -z);
+        group.add(pine);
       }
     }
   };
@@ -189,10 +231,11 @@ export function buildWallSegment({ origin, dir, index, texPack, rng = Math.rando
   const addPreviewStub = (sideX) => {
     const stubLen = 28;
     const stub = new THREE.Mesh(
-      new THREE.BoxGeometry(stubLen, 4.0, WALL_WIDTH),
+      new THREE.BoxGeometry(stubLen, 6.0, WALL_WIDTH),
       [stoneMat, stoneMat, floorMat, stoneMat, stoneMat, stoneMat],
     );
-    stub.position.set(sideX * (WALL_WIDTH / 2 + stubLen / 2), -2.0, -(length + WALL_WIDTH / 2));
+    stub.position.set(sideX * (WALL_WIDTH / 2 + stubLen / 2), -3.0, -(length + WALL_WIDTH / 2));
+    stub.receiveShadow = true;
     group.add(stub);
     for (const sZ of [-1, 1]) {
       const curb = new THREE.Mesh(new THREE.BoxGeometry(stubLen, 0.7, 0.42), merlonMat);
