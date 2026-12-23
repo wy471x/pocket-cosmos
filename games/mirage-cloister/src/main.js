@@ -15,7 +15,7 @@ import {
   solveChapter,
 } from './puzzle.js';
 import { CloisterAudio } from './audio.js';
-import { CloisterRenderer } from './renderer.js';
+import { CloisterRenderer, HERO_SKINS, getHeroSkin } from './renderer.js';
 import {
   AVATARS,
   MirageCloudClient,
@@ -72,6 +72,7 @@ function normalizeSave(raw) {
     bestTimesMs: {},
     bestMoves: {},
     clearsByChapter: {},
+    skinId: HERO_SKINS[0].id,
   };
   if (!raw || typeof raw !== 'object') return fallback;
   const validCompleted = [];
@@ -112,6 +113,7 @@ function normalizeSave(raw) {
     bestTimesMs: mapByChapterId(raw.bestTimesMs),
     bestMoves: mapByChapterId(raw.bestMoves),
     clearsByChapter: clearsOut,
+    skinId: getHeroSkin(raw.skinId).id,
   };
 }
 
@@ -174,7 +176,7 @@ class MirageCloisterApp {
     this.lbTab = 'overall'; // 'overall' | 'chapter' | 'progress'
     this.lbChapterId = 1;
     this._authBusy = false;
-    this.showcaseIndex = 11;
+    this.showcaseIndex = 0;
     this._previewingShowcase = true;
 
     this._clearTimer = null;
@@ -186,7 +188,8 @@ class MirageCloisterApp {
     this._renderLeaderboardChapterBar();
     this._bindEvents();
     this._loadChapter(0, false);
-    this.previewShowcaseChapter(11);
+    this.previewShowcaseChapter(0);
+    this._syncSkinUi();
     this._renderAccountUi();
     this._renderEntryPage();
     this._renderHud();
@@ -228,6 +231,9 @@ class MirageCloisterApp {
     this.elBtnEntryAuth = document.getElementById('btn-entry-auth');
     this.elShowcaseSwitcher = document.getElementById('showcase-switcher');
     this.elSectorReadout = document.getElementById('sector-readout');
+    this.elSkinBadge = document.getElementById('skin-badge');
+    this.elSkinName = document.getElementById('skin-name');
+    this.elBtnHudSkin = document.getElementById('btn-hud-skin');
 
     // Account / Profile Modal
     this.elAccountModal = document.getElementById('account-modal');
@@ -332,6 +338,11 @@ class MirageCloisterApp {
       if (typeof cl === 'number' && Number.isFinite(cl) && cl > 0) {
         this.save.clearsByChapter[id] = Math.max(this.save.clearsByChapter[id] || 0, cl);
       }
+    }
+    if (incoming.skinId) {
+      this.save.skinId = getHeroSkin(incoming.skinId).id;
+      this.renderer.setHeroSkin(this.save.skinId);
+      this._syncSkinUi();
     }
   }
 
@@ -446,6 +457,24 @@ class MirageCloisterApp {
       if (!this.tabHidden) {
         this._lastTime = performance.now();
       }
+    });
+
+    document.getElementById('btn-skin-prev')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playTileTap();
+      this.cycleHeroSkin(-1);
+    });
+
+    document.getElementById('btn-skin-next')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playTileTap();
+      this.cycleHeroSkin(1);
+    });
+
+    this.elBtnHudSkin?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playTileTap();
+      this.cycleHeroSkin(1);
     });
 
     this.elBtnStart?.addEventListener('click', () => {
@@ -1029,6 +1058,29 @@ class MirageCloisterApp {
     `;
   }
 
+  _syncSkinUi() {
+    const skin = getHeroSkin(this.save.skinId);
+    if (this.elSkinBadge) this.elSkinBadge.textContent = skin.badge;
+    if (this.elSkinName) this.elSkinName.textContent = skin.name;
+    if (this.elBtnHudSkin) this.elBtnHudSkin.textContent = `${skin.badge} ${skin.name}`;
+  }
+
+  selectHeroSkin(skinId) {
+    const skin = getHeroSkin(skinId);
+    this.save.skinId = skin.id;
+    this.renderer.setHeroSkin(skin.id);
+    this._syncSkinUi();
+    this._persistSave();
+    return skin;
+  }
+
+  cycleHeroSkin(delta = 1) {
+    const curIdx = HERO_SKINS.findIndex((s) => s.id === this.save.skinId);
+    const nextIdx = ((curIdx >= 0 ? curIdx : 0) + delta + HERO_SKINS.length) % HERO_SKINS.length;
+    const nextSkin = this.selectHeroSkin(HERO_SKINS[nextIdx].id);
+    this.showToast(`${nextSkin.badge} Hero: ${nextSkin.name}`);
+  }
+
   /* ==================== ENTRY / CHAPTERS / GAMEPLAY ==================== */
 
   _renderEntryPage() {
@@ -1037,11 +1089,12 @@ class MirageCloisterApp {
     }
     if (this.elBtnStart) {
       if (this.hasActiveSession && !this.state.completed) {
-        this.elBtnStart.textContent = `Resume Chapter ${this.chapter.roman}`;
+        this.elBtnStart.textContent = `RESUME CH ${this.chapter.roman} ➜`;
       } else {
-        this.elBtnStart.textContent = 'Enter Cloister';
+        this.elBtnStart.textContent = 'START ➜';
       }
     }
+    this._syncSkinUi();
     this._syncShowcaseButtons();
   }
 
@@ -1054,13 +1107,13 @@ class MirageCloisterApp {
     });
     if (this.elSectorReadout) {
       const sectorNames = {
-        0: 'SECTOR I // ROSE CLOISTER',
-        3: 'SECTOR IV // MIRROR WHEELS',
-        6: 'SECTOR VII // PORTAL ECHO',
-        11: 'SECTOR XII // ETERNAL MONUMENT',
+        0: 'STAGE I // ROSE CLOISTER',
+        3: 'STAGE IV // MIRROR WHEELS',
+        6: 'STAGE VII // PORTAL ECHO',
+        11: 'STAGE XII // ETERNAL MONUMENT',
       };
       const ch = CHAPTERS[activeIdx] || CHAPTERS[0];
-      this.elSectorReadout.textContent = sectorNames[activeIdx] || `SECTOR ${ch.roman} // ${ch.title}`;
+      this.elSectorReadout.textContent = sectorNames[activeIdx] || `STAGE ${ch.roman} // ${ch.title}`;
     }
   }
 
@@ -1471,6 +1524,7 @@ class MirageCloisterApp {
         return {
           phase: this.phase,
           activeModal: this.activeModal,
+          skinId: this.save.skinId,
           signedIn: this.cloud.isSignedIn(),
           username: this.cloud.profile?.username || null,
           chapterId: this.chapter.id,
@@ -1503,6 +1557,10 @@ class MirageCloisterApp {
       }),
       sendAction: (action) => {
         if (!action || typeof action !== 'object') return { ok: false, error: 'invalid_action' };
+        if (action.type === 'set_skin') {
+          this.selectHeroSkin(action.skinId);
+          return { ok: true, state: window.__omGame.getState() };
+        }
         if (action.type === 'open_entry') {
           this.openEntryPage();
           return { ok: true, state: window.__omGame.getState() };

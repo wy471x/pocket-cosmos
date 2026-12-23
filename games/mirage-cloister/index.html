@@ -1728,6 +1728,526 @@
     .yt-playables-env #leaderboard-modal {
       display: none !important;
     }
+
+    /* ================= BLOCKY TOY-LAVA CASUAL ARCADE THEME ================= */
+    html, body {
+      background: linear-gradient(180deg, #2f98f4 0%, #78d0ff 58%, #ff7a18 100%);
+      font-family: "Fredoka", "Nunito", "Avenir Next Rounded", "SF Pro Rounded", "Avenir Next", system-ui, -apple-system, sans-serif;
+    }
+
+    .arcade-stroke {
+      text-shadow:
+        -2px -2px 0 #173459,
+         2px -2px 0 #173459,
+        -2px  2px 0 #173459,
+         2px  2px 0 #173459,
+         0px  4px 0 #0f2440,
+         0px  8px 16px rgba(10, 26, 48, 0.35);
+    }
+
+    /* Entry Stage: airy sunny framing so the bright 3D studded-brick & lava world pops */
+    #title-overlay.entry-stage {
+      background:
+        linear-gradient(96deg, rgba(16, 46, 88, 0.62) 0%, rgba(18, 56, 108, 0.36) 36%, rgba(18, 56, 108, 0.04) 64%, rgba(18, 56, 108, 0.0) 100%),
+        linear-gradient(180deg, rgba(16, 52, 98, 0.34) 0%, transparent 18%, transparent 78%, rgba(14, 38, 72, 0.72) 100%);
+    }
+
+    #title-overlay.entry-stage::before,
+    #title-overlay.entry-stage::after,
+    .orbital-reticle,
+    .hero-column::before {
+      display: none !important;
+    }
+
+    .entry-topbar {
+      border-bottom: none;
+      height: 70px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      transform: none;
+      border: 2.5px solid #ffffff;
+      background: linear-gradient(180deg, #ffd426 0%, #ff6a00 100%);
+      box-shadow: 0 4px 0 #9a3412, 0 8px 18px rgba(0, 0, 0, 0.28);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .brand-mark::after {
+      content: "🔥";
+      position: static;
+      width: auto;
+      height: auto;
+      background: none;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .brand-wordmark {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #ffd426;
+      text-shadow:
+        -1.5px -1.5px 0 #173459,
+         1.5px -1.5px 0 #173459,
+        -1.5px  1.5px 0 #173459,
+         1.5px  1.5px 0 #173459,
+         0px  3px 0 #0f2440;
+    }
+
+    .brand-coord {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #173459;
+      color: #1d4ed8;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      box-shadow: 0 3px 0 rgba(23, 52, 89, 0.45);
+    }
+
+    .cosmos-back-link {
+      background: linear-gradient(180deg, #4db8ff, #1d86e8);
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: 0 3px 0 #0f4c8a;
+    }
+
+    .identity-chip {
+      background: rgba(255, 255, 255, 0.94);
+      border: 2.5px solid #173459;
+      box-shadow: 0 4px 0 rgba(23, 52, 89, 0.4);
+    }
+
+    .avatar-circle {
+      background: linear-gradient(180deg, #ffd426, #ff9900);
+      border: 2px solid #173459;
+      color: #173459;
+      font-weight: 900;
+    }
+
+    .account-bar-name {
+      color: #0f2440;
+      font-weight: 800;
+    }
+
+    .account-bar-sub {
+      color: #3b5978;
+      font-weight: 600;
+    }
+
+    .sci-pill-btn {
+      background: linear-gradient(180deg, #4db8ff 0%, #1d86e8 100%);
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 0 #0f4c8a, 0 6px 14px rgba(0, 0, 0, 0.22);
+      text-shadow: 0 1px 0 rgba(15, 36, 64, 0.6);
+    }
+
+    .sci-pill-btn.ghost {
+      background: linear-gradient(180deg, #ffd426 0%, #f59e0b 100%);
+      border-color: #ffffff;
+      color: #173459;
+      text-shadow: none;
+      box-shadow: 0 4px 0 #b45309, 0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .sci-pill-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #0f4c8a, 0 10px 20px rgba(0, 0, 0, 0.26);
+    }
+
+    .hero-column {
+      padding-left: 0;
+      border-left: none;
+      max-width: 470px;
+    }
+
+    .entry-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ff8f1f, #ea580c);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      box-shadow: 0 3px 0 #9a3412;
+      margin-bottom: 12px;
+    }
+
+    .entry-title {
+      font-size: clamp(36px, 4.5vw, 56px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.02;
+      color: #ffd426;
+      text-shadow:
+        -2.5px -2.5px 0 #173459,
+         2.5px -2.5px 0 #173459,
+        -2.5px  2.5px 0 #173459,
+         2.5px  2.5px 0 #173459,
+         0px  5px 0 #0f2440,
+         0px 10px 22px rgba(10, 26, 48, 0.42);
+      margin-bottom: 12px;
+    }
+
+    .entry-lead {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.55;
+      margin-bottom: 18px;
+      text-shadow: 0 2px 6px rgba(12, 32, 62, 0.72);
+    }
+
+    /* Choose Your Hero Carousel (inspired by Floor is Lava!) */
+    .skin-picker-box {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 20px;
+      padding: 10px 14px;
+      border-radius: 20px;
+      background: rgba(15, 42, 82, 0.72);
+      border: 2.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 6px 0 rgba(15, 36, 64, 0.55), 0 12px 24px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(8px);
+    }
+
+    .skin-picker-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #ffd426;
+      text-transform: uppercase;
+    }
+
+    .skin-carousel-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .skin-arrow-btn {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      background: linear-gradient(180deg, #5cc2ff, #1d86e8);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #0f4c8a;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .skin-arrow-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .skin-arrow-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f4c8a;
+    }
+
+    .skin-display-pill {
+      min-width: 146px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #173459;
+      color: #0f2440;
+      font-size: 13.5px;
+      font-weight: 900;
+    }
+
+    .skin-equipped-tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      box-shadow: 0 2px 0 #0369a1;
+    }
+
+    /* Big Glossy Green START Button + Sky-Blue Levels Button */
+    .hero-primary-btn {
+      background: linear-gradient(180deg, #58e85c 0%, #22b835 100%);
+      border: 3px solid #ffffff;
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 13px 34px;
+      text-shadow: 0 2px 0 #146e20;
+      box-shadow: 0 6px 0 #157a24, 0 12px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .hero-primary-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #157a24, 0 16px 28px rgba(0, 0, 0, 0.32);
+    }
+
+    .hero-primary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #157a24;
+    }
+
+    .hero-secondary-btn {
+      background: linear-gradient(180deg, #52beff 0%, #1d86e8 100%);
+      border: 3px solid #ffffff;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      padding: 12px 20px;
+      text-shadow: 0 1.5px 0 #0f4c8a;
+      box-shadow: 0 5px 0 #0f4c8a, 0 10px 20px rgba(0, 0, 0, 0.24);
+    }
+
+    .hero-secondary-btn:hover {
+      background: linear-gradient(180deg, #68c8ff 0%, #2690f2 100%);
+      border-color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #0f4c8a, 0 12px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .progress-counter {
+      background: #ffd426;
+      color: #173459;
+      font-weight: 900;
+      border: 1.5px solid #173459;
+      text-shadow: none;
+    }
+
+    .sector-readout {
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-shadow:
+        -1.5px -1.5px 0 #173459,
+         1.5px -1.5px 0 #173459,
+        -1.5px  1.5px 0 #173459,
+         1.5px  1.5px 0 #173459;
+    }
+
+    .showcase-switcher {
+      background: rgba(15, 42, 82, 0.78);
+      border: 2.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 5px 0 rgba(15, 36, 64, 0.55);
+    }
+
+    .act-pill {
+      color: #e0f2fe;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .act-pill.active {
+      background: linear-gradient(180deg, #ffd426, #f59e0b);
+      border-color: #ffffff;
+      color: #173459;
+      font-weight: 900;
+      box-shadow: 0 2px 0 #b45309;
+    }
+
+    .entry-footer-rail {
+      background: rgba(15, 42, 82, 0.84);
+      border-top: 3px solid rgba(255, 255, 255, 0.85);
+    }
+
+    .feature-card {
+      border-right-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .feature-card::before {
+      background: linear-gradient(90deg, #ffd426, #ff8a1f);
+      box-shadow: 0 0 10px rgba(255, 212, 38, 0.6);
+    }
+
+    .feature-card h3 {
+      color: #ffd426;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    .feature-card h3 span {
+      color: #ffffff;
+    }
+
+    .feature-card p {
+      color: #eaf6ff;
+      font-weight: 600;
+    }
+
+    /* In-Game Casual Arcade HUD */
+    #chapter-roman {
+      display: inline-block;
+      width: fit-content;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ff8f1f, #ea580c);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      box-shadow: 0 3px 0 #9a3412;
+      margin-bottom: 4px;
+    }
+
+    #chapter-title {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #ffd426;
+      text-shadow:
+        -2px -2px 0 #173459,
+         2px -2px 0 #173459,
+        -2px  2px 0 #173459,
+         2px  2px 0 #173459,
+         0px  4px 0 #0f2440;
+    }
+
+    #chapter-sub {
+      color: #ffffff;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-shadow: 0 2px 6px rgba(15, 36, 64, 0.85);
+    }
+
+    .timer-pill {
+      background: linear-gradient(180deg, #ffe259 0%, #f59e0b 100%);
+      border: 2.5px solid #ffffff;
+      color: #173459;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #b45309, 0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .timer-pill .timer-icon {
+      color: #173459;
+    }
+
+    .pill-btn {
+      background: linear-gradient(180deg, #52beff 0%, #1d86e8 100%);
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      box-shadow: 0 4px 0 #0f4c8a, 0 6px 14px rgba(0, 0, 0, 0.22);
+      text-shadow: 0 1px 0 rgba(15, 36, 64, 0.65);
+    }
+
+    .pill-btn:hover {
+      background: linear-gradient(180deg, #6cc9ff 0%, #2690f2 100%);
+      border-color: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    .pill-btn.gold-outline {
+      background: linear-gradient(180deg, #ffd426 0%, #f59e0b 100%);
+      border-color: #ffffff;
+      color: #173459;
+      text-shadow: none;
+      box-shadow: 0 4px 0 #b45309, 0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .acct-avatar-glyph {
+      color: #173459;
+    }
+
+    .mech-pill {
+      background: linear-gradient(180deg, #ff9f2e 0%, #ea580c 100%);
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 8px 18px;
+      box-shadow: 0 4px 0 #9a3412, 0 8px 16px rgba(0, 0, 0, 0.25);
+      text-shadow: 0 1.5px 0 #7c2d12;
+    }
+
+    .mech-pill:hover {
+      background: linear-gradient(180deg, #ffb14a 0%, #f97316 100%);
+    }
+
+    #hint-bar {
+      background: rgba(15, 42, 82, 0.82);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 4px 0 rgba(15, 36, 64, 0.5);
+    }
+
+    #illusion-badge {
+      background: linear-gradient(180deg, #58e85c 0%, #16a34a 100%);
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #166534;
+    }
+
+    #clear-overlay .card,
+    .modal-shell,
+    #chapter-drawer {
+      background: linear-gradient(180deg, #173c73 0%, #0f2952 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 10px 0 #0a1b38, 0 24px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #58e85c 0%, #22b835 100%);
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-weight: 900;
+      text-shadow: 0 1.5px 0 #146e20;
+      box-shadow: 0 5px 0 #157a24;
+    }
+
+    @media (max-width: 640px) {
+      .entry-topbar { height: 50px; }
+      .entry-main { padding: 4px 14px 10px; gap: 8px; }
+      .stage-column { min-height: 22dvh; }
+      .entry-eyebrow { margin-bottom: 6px; padding: 3px 10px; font-size: 9.5px; }
+      .entry-title { font-size: 28px; margin-bottom: 6px; }
+      .entry-lead { font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
+      .skin-picker-box { padding: 7px 10px; margin-bottom: 10px; gap: 4px; }
+      .skin-arrow-btn { width: 28px; height: 28px; font-size: 12px; }
+      .skin-display-pill { min-width: 112px; font-size: 12px; padding: 4px 8px; }
+      .hero-primary-btn { padding: 10px 24px; font-size: 15px; }
+      .hero-secondary-btn { padding: 9px 14px; font-size: 12.5px; }
+      .feature-card { padding: 7px 6px 8px 0; }
+      .feature-card p { font-size: 10px; line-height: 1.32; }
+    }
   </style>
 </head>
 <body>
@@ -1750,8 +2270,9 @@
           <span id="hud-account-label" class="acct-name">Sign In</span>
         </button>
         <button id="btn-leaderboard" class="pill-btn" type="button">🏆 Ranks</button>
+        <button id="btn-hud-skin" class="pill-btn gold-outline" type="button" aria-label="Switch Hero Skin">👷 Builder</button>
         <button id="btn-home" class="pill-btn" type="button">Home</button>
-        <button id="btn-chapters" class="pill-btn" type="button">Chapters</button>
+        <button id="btn-chapters" class="pill-btn" type="button">Levels</button>
         <button id="btn-reset" class="pill-btn" type="button">Reset</button>
         <button id="btn-mute" class="pill-btn" type="button" aria-label="Toggle Audio">🔊</button>
       </div>
@@ -1781,7 +2302,7 @@
           <a class="cosmos-back-link" href="../../" aria-label="Back to Pocket Cosmos Hub">&larr; COSMOS</a>
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-wordmark">MIRAGE CLOISTER</span>
-          <span class="brand-coord">ORTHO // +1,+1,+1</span>
+          <span class="brand-coord">LAVA BRICK EDITION</span>
         </div>
 
         <div class="entry-nav-actions">
@@ -1799,14 +2320,27 @@
 
       <main class="entry-main">
         <div class="hero-column">
-          <div class="entry-eyebrow">SPATIAL PROJECTION // ORTHOGRAPHIC PUZZLE</div>
+          <div class="entry-eyebrow">🔥 LAVA BRICK PUZZLE // 12 STAGES</div>
           <h1 class="entry-title">MIRAGE CLOISTER</h1>
-          <p class="entry-lead">Reshape orthographic perception, decode impossible geometry,<br />and guide the Pilgrim across twelve spatial cloisters.</p>
+          <p class="entry-lead">Rotate brick bridges, align impossible paths above the glowing lava sea, and guide your blocky hero to the golden summit!</p>
+
+          <div id="skin-carousel" class="skin-picker-box" aria-label="Choose Your Hero">
+            <div class="skin-picker-label">Choose Your Hero</div>
+            <div class="skin-carousel-row">
+              <button id="btn-skin-prev" class="skin-arrow-btn" type="button" aria-label="Previous Hero">◀</button>
+              <div class="skin-display-pill">
+                <span id="skin-badge">👷</span>
+                <span id="skin-name">Builder</span>
+              </div>
+              <button id="btn-skin-next" class="skin-arrow-btn" type="button" aria-label="Next Hero">▶</button>
+              <span class="skin-equipped-tag">EQUIPPED</span>
+            </div>
+          </div>
 
           <div class="hero-cta-row">
-            <button id="btn-start" class="hero-primary-btn" type="button">Enter Cloister</button>
+            <button id="btn-start" class="hero-primary-btn" type="button">START ➜</button>
             <button id="btn-entry-chapters" class="hero-secondary-btn" type="button">
-              <span>12 Chapters</span>
+              <span>12 Levels</span>
               <span id="entry-progress-chip" class="progress-counter">0 / 12</span>
             </button>
           </div>
@@ -1821,12 +2355,12 @@
             <span class="orbit-tick bl"></span>
             <span class="orbit-tick br"></span>
           </div>
-          <div id="sector-readout" class="sector-readout">SECTOR XII // ETERNAL MONUMENT</div>
-          <div id="showcase-switcher" class="showcase-switcher" aria-label="Live Sector Preview">
-            <button type="button" class="act-pill" data-showcase-idx="0">I Rose Cloister</button>
+          <div id="sector-readout" class="sector-readout">STAGE I // ROSE CLOISTER</div>
+          <div id="showcase-switcher" class="showcase-switcher" aria-label="Live Stage Preview">
+            <button type="button" class="act-pill active" data-showcase-idx="0">I Rose Cloister</button>
             <button type="button" class="act-pill" data-showcase-idx="3">IV Mirror Wheels</button>
             <button type="button" class="act-pill" data-showcase-idx="6">VII Portal Echo</button>
-            <button type="button" class="act-pill active" data-showcase-idx="11">XII Eternal Monument</button>
+            <button type="button" class="act-pill" data-showcase-idx="11">XII Eternal Monument</button>
           </div>
         </div>
       </main>
