@@ -14,7 +14,8 @@ pocket-cosmos/
 ├── games/
 │   ├── mirage-cloister/        # Game 01: 3D orthographic illusion puzzle (12 chapters)
 │   ├── iron-vanguard/          # Game 02: Contra-inspired 8-way run-and-gun action (3 stages + bosses)
-│   └── citadel-dawn/           # Game 03: Warcraft-inspired fantasy RTS vs AI (fog of war, hero skills)
+│   ├── citadel-dawn/           # Game 03: Warcraft-inspired fantasy RTS vs AI (fog of war, hero skills)
+│   └── skycap-dash/            # Game 04: First-person Mario-inspired 3D platformer (3 worlds)
 └── supabase/
     └── migrations/             # Reproducible Postgres + RLS + leaderboard migrations
 ```
@@ -30,6 +31,7 @@ Then open:
 - **Mirage Cloister**: http://127.0.0.1:4173/games/mirage-cloister/
 - **Iron Vanguard**: http://127.0.0.1:4173/games/iron-vanguard/
 - **Citadel Dawn**: http://127.0.0.1:4173/games/citadel-dawn/
+- **Skycap Dash**: http://127.0.0.1:4173/games/skycap-dash/
 
 ## Adding a New Game (2 Steps)
 

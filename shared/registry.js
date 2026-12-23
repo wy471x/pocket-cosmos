@@ -58,4 +58,21 @@ export const GAMES = [
     status: 'live',
     accent: '#facc15',
   },
+  {
+    id: 'skycap-dash',
+    title: 'Skycap Dash',
+    tagline: 'First-Person Mario-Inspired 3D Platformer',
+    description:
+      'Leap through three vibrant 3D courses in first person: head-bonk ? blocks for Coins, Super Mushroom, Fire Blossom, and Star Power, chain enemy stomps, and grab the castle Flagpole.',
+    path: './games/skycap-dash/',
+    cover: './games/skycap-dash/assets/cover.png',
+    genre: 'First-Person 3D Platformer',
+    chapters: 3,
+    saveKey: 'skycap_dash_save_v1',
+    metricType: 'platformer',
+    cloudSync: true,
+    featured: false,
+    status: 'live',
+    accent: '#ef4444',
+  },
 ];

@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e11d48'/%3E%3Crect x='6' y='6' width='20' height='20' rx='4' fill='%23ffd426' stroke='%237c3f00' stroke-width='2'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-weight='900' fill='%23ffffff'%3E?%3C/text%3E%3C/svg%3E" />
+  <title>Skycap Dash · First-Person 3D Platformer</title>
+  <style>
+    :root {
+      --red: #ef233c;
+      --gold: #ffd426;
+      --sky: #2f98f4;
+      --green: #22c55e;
+      --navy: #142f57;
+      --ink: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #2488f0 0%, #76ceff 60%, #d9f5ff 100%);
+      color: var(--ink);
+      font-family: "Fredoka", "Nunito", "Avenir Next Rounded", "SF Pro Rounded", "Avenir Next", system-ui, sans-serif;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* ================= IN-GAME FP HUD ================= */
+    #hud {
+      position: absolute;
+      inset: 0 0 auto 0;
+      padding: 14px 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      background: rgba(20, 47, 87, 0.84);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 0 rgba(10, 26, 48, 0.55);
+      white-space: nowrap;
+    }
+
+    .hud-chip.gold {
+      background: linear-gradient(180deg, #ffe259, #f59e0b);
+      color: #142f57;
+      box-shadow: 0 4px 0 #b45309;
+    }
+
+    .hud-chip.red {
+      background: linear-gradient(180deg, #ff5c72, #dc2626);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #991b1b;
+    }
+
+    .hud-chip.power {
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      box-shadow: 0 4px 0 #075985;
+    }
+
+    .arcade-btn {
+      appearance: none;
+      border: 2.5px solid #ffffff;
+      background: linear-gradient(180deg, #52beff, #1d86e8);
+      color: #ffffff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      box-shadow: 0 4px 0 #0f4c8a, 0 6px 14px rgba(0, 0, 0, 0.22);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .arcade-btn:hover {
+      filter: brightness(1.07);
+      transform: translateY(-2px);
+    }
+
+    .arcade-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f4c8a;
+    }
+
+    .arcade-btn.gold {
+      background: linear-gradient(180deg, #ffd426, #f59e0b);
+      color: #142f57;
+      box-shadow: 0 4px 0 #b45309;
+    }
+
+    .arcade-btn.green {
+      background: linear-gradient(180deg, #58e85c, #1fb834);
+      color: #ffffff;
+      font-size: 17px;
+      padding: 13px 34px;
+      box-shadow: 0 6px 0 #147a22, 0 10px 24px rgba(0, 0, 0, 0.28);
+      text-shadow: 0 2px 0 #146e20;
+    }
+
+    .arcade-btn.green:hover {
+      box-shadow: 0 8px 0 #147a22, 0 14px 28px rgba(0, 0, 0, 0.32);
+    }
+
+    /* Crosshair & Pointer Lock Hint */
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+      z-index: 14;
+    }
+
+    #crosshair::before,
+    #crosshair::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 4px rgba(10, 26, 48, 0.9);
+      border-radius: 2px;
+    }
+
+    #crosshair::before { top: 6px; left: 0; width: 14px; height: 2px; }
+    #crosshair::after { left: 6px; top: 0; width: 2px; height: 14px; }
+
+    #lock-hint {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(20, 47, 87, 0.84);
+      border: 2px solid #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      z-index: 16;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #damage-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, transparent 45%, rgba(239, 35, 60, 0.65) 100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 18;
+    }
+
+    #damage-flash.show { opacity: 1; }
+
+    #star-banner {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff595e, #ffca3a, #8ac926, #1982c4);
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      z-index: 17;
+    }
+
+    #toast {
+      position: absolute;
+      top: 68px;
+      left: 50%;
+      transform: translate(-50%, -8px);
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(20, 47, 87, 0.92);
+      border: 2.5px solid var(--gold);
+      color: #fffef0;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ================= ENTRY STAGE ================= */
+    #title-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        linear-gradient(98deg, rgba(16, 44, 86, 0.72) 0%, rgba(18, 54, 102, 0.44) 40%, rgba(18, 54, 102, 0.08) 70%, transparent 100%),
+        linear-gradient(180deg, rgba(16, 44, 86, 0.36) 0%, transparent 22%, transparent 76%, rgba(14, 38, 72, 0.82) 100%);
+      z-index: 30;
+      overflow-y: auto;
+    }
+
+    .entry-topbar {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      height: 68px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .q-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 2.5px solid #ffffff;
+      background: linear-gradient(180deg, #ffe259, #f59e0b);
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-shadow: 0 2px 0 #7c3f00;
+      box-shadow: 0 4px 0 #b45309;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      text-shadow: -1.5px -1.5px 0 #142f57, 1.5px -1.5px 0 #142f57, -1.5px 1.5px 0 #142f57, 1.5px 1.5px 0 #142f57, 0 3px 0 #0d1f3a;
+    }
+
+    .identity-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2.5px solid #142f57;
+      box-shadow: 0 4px 0 rgba(20, 47, 87, 0.45);
+    }
+
+    .avatar-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ff5c72, #dc2626);
+      border: 2px solid #142f57;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .id-text { display: flex; flex-direction: column; max-width: 120px; }
+    .id-name { font-size: 12px; font-weight: 900; color: #142f57; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .id-sub { font-size: 10px; font-weight: 700; color: #3b5978; }
+
+    .entry-main {
+      flex: 1;
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 28px 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    .hero-col {
+      max-width: 520px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ff4d64, #d91636);
+      border: 2px solid #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      box-shadow: 0 3px 0 #8f0f24;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      margin: 0 0 12px;
+      font-size: clamp(38px, 5vw, 60px);
+      font-weight: 900;
+      line-height: 1.0;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      text-shadow:
+        -3px -3px 0 #142f57,
+         3px -3px 0 #142f57,
+        -3px  3px 0 #142f57,
+         3px  3px 0 #142f57,
+         0px  6px 0 #0c1d36,
+         0px 12px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .hero-lead {
+      margin: 0 0 18px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.55;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(10, 26, 48, 0.78);
+    }
+
+    .course-picks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .course-pick {
+      appearance: none;
+      border: 2.5px solid rgba(255, 255, 255, 0.85);
+      background: rgba(20, 47, 87, 0.78);
+      color: #e0f2fe;
+      padding: 8px 14px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(10, 26, 48, 0.6);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .course-pick.active {
+      background: linear-gradient(180deg, #ffd426, #f59e0b);
+      color: #142f57;
+      border-color: #ffffff;
+      box-shadow: 0 4px 0 #b45309;
+    }
+
+    .entry-stats {
+      margin-top: 12px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #ffe259;
+      text-shadow: 0 2px 4px rgba(10, 26, 48, 0.8);
+    }
+
+    .entry-footer {
+      background: rgba(16, 42, 82, 0.86);
+      border-top: 3px solid rgba(255, 255, 255, 0.88);
+      flex-shrink: 0;
+    }
+
+    .feature-rail {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .f-col {
+      padding: 13px 16px 15px 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .f-col:not(:first-child) { padding-left: 16px; }
+    .f-col:last-child { border-right: none; padding-right: 0; }
+    .f-col h3 { margin: 0 0 4px; font-size: 13px; font-weight: 900; color: var(--gold); }
+    .f-col p { margin: 0; font-size: 11.5px; font-weight: 600; line-height: 1.48; color: #eaf6ff; }
+
+    /* ================= MODALS ================= */
+    .modal-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(10, 26, 48, 0.62);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+    }
+
+    .modal-card {
+      width: min(92vw, 480px);
+      padding: 24px 26px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #1b4480, #122d57);
+      border: 3px solid #ffffff;
+      box-shadow: 0 10px 0 #0a1b38, 0 24px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .tab-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      flex: 1;
+      padding: 8px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--gold); color: #142f57; border-color: #ffffff; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+    .field label { font-size: 11.5px; font-weight: 800; color: #dbeafe; }
+    .text-in {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: rgba(10, 24, 48, 0.85);
+      color: #ffffff;
+      font-size: 14px;
+    }
+    .avatar-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+    .avatar-opt {
+      appearance: none;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .avatar-opt.selected { background: var(--gold); color: #142f57; border-color: #ffffff; }
+    .form-err { margin-bottom: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(239, 35, 60, 0.35); border: 2px solid #fda4af; font-size: 12px; font-weight: 700; }
+    .lb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .lb-table th, .lb-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
+    .lb-table tr.is-self td { background: rgba(255, 212, 38, 0.22); }
+    .lb-empty { padding: 22px 10px; text-align: center; font-size: 13px; line-height: 1.6; color: #dbeafe; }
+
+    /* ================= MOBILE TOUCH CONTROLS ================= */
+    #touch-controls {
+      display: none;
+      position: absolute;
+      inset: auto 14px 18px 14px;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .touch-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 50px);
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .touch-actions {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .t-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      border: 2.5px solid #ffffff;
+      background: rgba(20, 47, 87, 0.72);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      box-shadow: 0 4px 0 rgba(10, 26, 48, 0.65);
+    }
+
+    .t-btn.jump {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ff9f2e, #ea580c);
+      box-shadow: 0 5px 0 #9a3412;
+      font-size: 13px;
+    }
+
+    .t-btn.fire {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ff5c72, #dc2626);
+      box-shadow: 0 5px 0 #991b1b;
+      font-size: 18px;
+    }
+
+    @media (max-width: 860px) {
+      #touch-controls:not(.hidden) { display: flex; }
+      #lock-hint { display: none; }
+      .entry-topbar { padding: 0 12px; height: 56px; }
+      .brand-title, .id-text { display: none; }
+      .entry-main { padding: 10px 14px; }
+      .feature-rail { padding: 0 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .f-col { padding: 9px 8px 9px 0; border-right: none; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+      .f-col:not(:first-child) { padding-left: 0; }
+      .f-col:nth-child(even) { padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, 0.14); }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game-canvas"></canvas>
+    <div id="damage-flash"></div>
+    <div id="crosshair" class="hidden"></div>
+    <div id="star-banner" class="hidden">⭐ STAR POWER INVINCIBLE! ⭐</div>
+    <div id="toast"></div>
+
+    <!-- In-Game First-Person HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-group">
+        <span id="hud-world" class="hud-chip red">WORLD 1-1 · Sunny Meadow</span>
+        <span class="hud-chip gold">🪙 <span id="hud-coins">0</span></span>
+        <span class="hud-chip">SCORE <span id="hud-score">0</span></span>
+        <span class="hud-chip">⏱ <span id="hud-time">00:00</span></span>
+      </div>
+      <div class="hud-group">
+        <span id="hud-hearts" class="hud-chip red">❤❤❤</span>
+        <span id="hud-power" class="hud-chip power">🧢 NORMAL</span>
+        <button id="btn-hud-restart" class="arcade-btn gold" type="button">Restart</button>
+        <button id="btn-hud-home" class="arcade-btn" type="button">Home</button>
+        <button id="btn-hud-mute" class="arcade-btn" type="button" aria-label="Mute">🔊</button>
+      </div>
+    </header>
+
+    <div id="lock-hint" class="hidden">Click screen for Mouse Look · WASD Move · Space Jump · Shift Sprint · Click/F Fireball · Esc Release Cursor</div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touch-controls" class="hidden">
+      <div class="touch-pad">
+        <div></div><button id="t-fwd" class="t-btn" type="button">▲</button><div></div>
+        <button id="t-left" class="t-btn" type="button">↺</button>
+        <button id="t-back" class="t-btn" type="button">▼</button>
+        <button id="t-right" class="t-btn" type="button">↻</button>
+      </div>
+      <div class="touch-actions">
+        <button id="t-fire" class="t-btn fire" type="button">🔥</button>
+        <button id="t-jump" class="t-btn jump" type="button">JUMP</button>
+      </div>
+    </div>
+
+    <!-- Entry Screen -->
+    <section id="title-overlay" aria-label="Skycap Dash Home">
+      <nav class="entry-topbar">
+        <div class="brand-row">
+          <a class="arcade-btn" href="../../" style="padding:6px 12px;font-size:11px;">&larr; COSMOS</a>
+          <span class="q-badge">?</span>
+          <span class="brand-title">SKYCAP DASH</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="identity-chip">
+            <div id="entry-avatar" class="avatar-dot">▲</div>
+            <div class="id-text">
+              <div id="entry-name" class="id-name">Guest Jumper</div>
+              <div id="entry-sub" class="id-sub">Local Save</div>
+            </div>
+            <button id="btn-entry-auth" class="arcade-btn" type="button" style="padding:5px 11px;font-size:11px;">Sign In</button>
+          </div>
+          <button id="btn-entry-lb" class="arcade-btn gold" type="button" style="padding:6px 12px;font-size:11.5px;">Ranks</button>
+        </div>
+      </nav>
+
+      <main class="entry-main">
+        <div class="hero-col">
+          <div class="hero-pill">🍄 FIRST-PERSON 3D PLATFORMER</div>
+          <h1 class="hero-title">SKYCAP DASH</h1>
+          <p class="hero-lead">
+            Leap into first-person kingdom parkour! Head-bonk golden ? blocks, chain Shroomie stomps, launch off spring pads, hurl fireballs, and grab the castle Flagpole!
+          </p>
+
+          <div class="course-picks" aria-label="Select World">
+            <button type="button" class="course-pick active" data-course="0">1-1 Sunny Meadow</button>
+            <button type="button" class="course-pick" data-course="1">1-2 Cloudtop Isles</button>
+            <button type="button" class="course-pick" data-course="2">1-3 Lava Fortress</button>
+          </div>
+
+          <div>
+            <button id="btn-start" class="arcade-btn green" type="button">START RUN ➜</button>
+          </div>
+
+          <div id="entry-stats" class="entry-stats">WORLDS 0/3 · BEST 0 · COINS 0</div>
+        </div>
+      </main>
+
+      <footer class="entry-footer">
+        <div class="feature-rail">
+          <div class="f-col">
+            <h3>❓ Bonk &amp; Power-Up</h3>
+            <p>Jump under ? blocks for Coins, Super Mushroom, Fire Blossom, and Star Power!</p>
+          </div>
+          <div class="f-col">
+            <h3>🥾 Stomp Combos</h3>
+            <p>Drop onto Shroomies &amp; Shell Guards from above to bounce and chain multipliers.</p>
+          </div>
+          <div class="f-col">
+            <h3>🎯 FP Landing Ring</h3>
+            <p>Built-in coyote time, jump buffering, and ground landing ring for crisp 3D jumps.</p>
+          </div>
+          <div class="f-col">
+            <h3>🏁 Flagpole &amp; Castle</h3>
+            <p>WASD Move · Mouse / Arrows Look · Space Jump · Shift Sprint · Click/F Fireball.</p>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- Course Clear Overlay -->
+    <section id="clear-overlay" class="modal-center hidden">
+      <div class="modal-card" style="text-align:center;">
+        <div id="clear-kicker" style="font-size:12px;font-weight:900;letter-spacing:0.16em;color:var(--gold);margin-bottom:6px;">WORLD 1-1 CLEARED!</div>
+        <h2 id="clear-title" style="margin:0 0 10px;font-size:24px;font-weight:900;">Sunny Meadow Complete</h2>
+        <p id="clear-stats" style="margin:0 0 20px;font-size:14px;font-weight:700;color:#e0f2fe;"></p>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <button id="btn-clear-lb" class="arcade-btn gold" type="button">Ranks</button>
+          <button id="btn-replay-course" class="arcade-btn" type="button">Replay</button>
+          <button id="btn-clear-home" class="arcade-btn" type="button">Home</button>
+          <button id="btn-next-course" class="arcade-btn green" type="button" style="padding:10px 22px;font-size:14px;">Next World ➜</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auth Modal -->
+    <section id="auth-overlay" class="modal-center hidden">
+      <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:18px;font-weight:900;">Pocket Cosmos Identity</h3>
+          <button id="btn-close-auth" class="arcade-btn" type="button" style="padding:5px 11px;font-size:11px;">Close</button>
+        </div>
+        <div id="auth-form-box">
+          <div class="tab-row">
+            <button id="tab-login" class="tab-btn active" type="button">Sign In</button>
+            <button id="tab-register" class="tab-btn" type="button">Register</button>
+          </div>
+          <div class="field"><label for="in-user">Username</label><input id="in-user" class="text-in" maxlength="20" placeholder="JumpHero_01" /></div>
+          <div class="field"><label for="in-pass">Password (6+ chars)</label><input id="in-pass" class="text-in" type="password" maxlength="72" /></div>
+          <div id="avatar-wrap" class="field hidden"><label>Emblem</label><div id="avatar-grid" class="avatar-grid"></div></div>
+          <div id="auth-err" class="form-err hidden"></div>
+          <button id="btn-auth-submit" class="arcade-btn green" type="button" style="width:100%;padding:10px;font-size:14px;">Sign In</button>
+        </div>
+        <div id="auth-profile-box" class="hidden" style="text-align:center;">
+          <h4 id="profile-name" style="margin:0 0 8px;font-size:20px;">-</h4>
+          <p id="profile-stats" style="margin:0 0 18px;font-size:13px;color:#dbeafe;"></p>
+          <button id="btn-signout" class="arcade-btn" type="button">Sign Out</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Leaderboard Modal -->
+    <section id="lb-overlay" class="modal-center hidden">
+      <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:18px;font-weight:900;">🏆 Skycap Dash Global Ranks</h3>
+          <button id="btn-close-lb" class="arcade-btn" type="button" style="padding:5px 11px;font-size:11px;">Close</button>
+        </div>
+        <div id="lb-content"></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

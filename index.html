@@ -905,6 +905,16 @@
     }
 
     function readGameMetric(game) {
+      if (game.metricType === 'platformer') {
+        try {
+          const raw = window.localStorage?.getItem(game.saveKey);
+          const parsed = raw ? JSON.parse(raw) : null;
+          const clears = Array.isArray(parsed?.clearedCourses) ? parsed.clearedCourses.length : 0;
+          return clears > 0 ? `${clears} / ${game.chapters} Worlds Cleared` : '3 First-Person Worlds';
+        } catch (_) {
+          return '3 First-Person Worlds';
+        }
+      }
       if (game.metricType === 'rts') {
         try {
           const raw = window.localStorage?.getItem(game.saveKey);
