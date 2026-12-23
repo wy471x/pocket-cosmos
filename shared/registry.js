@@ -75,4 +75,21 @@ export const GAMES = [
     status: 'live',
     accent: '#ef4444',
   },
+  {
+    id: 'turbo-shell',
+    title: 'Turbo Shell',
+    tagline: 'Snail Mail-Inspired 3D Space-Track Racer & Blaster',
+    description:
+      'Pilot a twin-jet cyber snail across three curving cosmic highways: hit neon boost pads, leap asteroid chasms, collect galactic mail parcels, and blast Space Beetles with Plasma and Rockets.',
+    path: './games/turbo-shell/',
+    cover: './games/turbo-shell/assets/cover.png',
+    genre: '3D Space Snail Racer',
+    chapters: 3,
+    saveKey: 'turbo_shell_save_v1',
+    metricType: 'racer',
+    cloudSync: true,
+    featured: false,
+    status: 'live',
+    accent: '#38bdf8',
+  },
 ];

@@ -905,6 +905,16 @@
     }
 
     function readGameMetric(game) {
+      if (game.metricType === 'racer') {
+        try {
+          const raw = window.localStorage?.getItem(game.saveKey);
+          const parsed = raw ? JSON.parse(raw) : null;
+          const clears = Array.isArray(parsed?.clearedSectors) ? parsed.clearedSectors.length : 0;
+          return clears > 0 ? `${clears} / ${game.chapters} Sectors Cleared` : '3 Cosmic Tracks';
+        } catch (_) {
+          return '3 Cosmic Tracks';
+        }
+      }
       if (game.metricType === 'platformer') {
         try {
           const raw = window.localStorage?.getItem(game.saveKey);
