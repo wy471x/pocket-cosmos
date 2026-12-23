@@ -92,4 +92,21 @@ export const GAMES = [
     status: 'live',
     accent: '#38bdf8',
   },
+  {
+    id: 'beacon-run',
+    title: 'Beacon Run',
+    tagline: 'Ancient Great Wall 3D Endless Runner',
+    description:
+      'Sprint across the sunset Great Wall carrying the Jade Imperial Scroll: whip 90-degree Watchtower corners, leap wall breaches & braziers, slide under crimson beams, and outrun Bronze Beasts.',
+    path: './games/beacon-run/',
+    cover: './games/beacon-run/assets/cover.png',
+    genre: 'Great Wall 3D Runner',
+    chapters: 1,
+    saveKey: 'beacon_run_save_v1',
+    metricType: 'runner',
+    cloudSync: true,
+    featured: false,
+    status: 'live',
+    accent: '#f59e0b',
+  },
 ];

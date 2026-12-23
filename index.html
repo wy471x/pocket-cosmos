@@ -905,6 +905,16 @@
     }
 
     function readGameMetric(game) {
+      if (game.metricType === 'runner') {
+        try {
+          const raw = window.localStorage?.getItem(game.saveKey);
+          const parsed = raw ? JSON.parse(raw) : null;
+          const dist = Number(parsed?.bestDistance) || 0;
+          return dist > 0 ? `Farthest ${dist}m` : 'Endless · 90° Turns';
+        } catch (_) {
+          return 'Endless · 90° Turns';
+        }
+      }
       if (game.metricType === 'racer') {
         try {
           const raw = window.localStorage?.getItem(game.saveKey);

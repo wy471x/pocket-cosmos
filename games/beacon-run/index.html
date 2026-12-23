@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237f1d1d'/%3E%3Cpath d='M5 24V12h5v4h4v-4h4v4h4v-4h5v12z' fill='%23ffd426'/%3E%3C/svg%3E" />
+  <title>Beacon Run · Ancient Great Wall Endless Runner</title>
+  <style>
+    :root {
+      --crimson: #b91c1c;
+      --gold: #ffd426;
+      --amber: #f59e0b;
+      --jade: #34d399;
+      --ink: #fffbeb;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    input { user-select: text; -webkit-user-select: text; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #182447;
+      color: var(--ink);
+      font-family: "Avenir Next", "Optima", "SF Pro Display", system-ui, sans-serif;
+    }
+
+    #stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* ================= IN-GAME HUD ================= */
+    #hud {
+      position: absolute;
+      inset: 0 0 auto 0;
+      padding: 14px 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .hud-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
+
+    .hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 212, 38, 0.7);
+      background: rgba(24, 18, 36, 0.84);
+      color: #fffbeb;
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+      white-space: nowrap;
+    }
+
+    .hud-chip.gold {
+      background: linear-gradient(180deg, #ffe259, #d97706);
+      border-color: #ffffff;
+      color: #291507;
+    }
+
+    .hud-chip.jade {
+      border-color: var(--jade);
+      color: #d1fae5;
+    }
+
+    .seal-btn {
+      appearance: none;
+      border: 2px solid rgba(255, 212, 38, 0.78);
+      background: linear-gradient(180deg, #991b1b, #7f1d1d);
+      color: #fffbeb;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      box-shadow: 0 4px 0 #450a0a;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .seal-btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+    .seal-btn:active { transform: translateY(2px); }
+
+    .seal-btn.gold {
+      background: linear-gradient(180deg, #ffd426, #d97706);
+      border-color: #ffffff;
+      color: #291507;
+      box-shadow: 0 4px 0 #78350f;
+    }
+
+    .seal-btn.launch {
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+      border: 3px solid var(--gold);
+      color: #fffbeb;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      padding: 13px 36px;
+      box-shadow: 0 6px 0 #450a0a, 0 12px 26px rgba(185, 28, 28, 0.48);
+    }
+
+    #turn-banner {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 9px 24px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffd426, #ea580c);
+      border: 3px solid #ffffff;
+      color: #1f1106;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      box-shadow: 0 6px 0 #7c2d12, 0 12px 30px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    #danger-banner {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 20px;
+      border-radius: 999px;
+      background: rgba(153, 27, 27, 0.9);
+      border: 2px solid #fca5a5;
+      color: #fee2e2;
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      pointer-events: none;
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    #hit-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, transparent 40%, rgba(220, 38, 38, 0.68) 100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 18;
+    }
+    #hit-flash.show { opacity: 1; }
+
+    #toast {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translate(-50%, -8px);
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(24, 18, 36, 0.94);
+      border: 2px solid var(--gold);
+      color: #fef3c7;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ================= ENTRY STAGE ================= */
+    #title-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        linear-gradient(98deg, rgba(24, 16, 36, 0.88) 0%, rgba(44, 24, 34, 0.64) 42%, rgba(44, 24, 34, 0.12) 70%, transparent 100%),
+        linear-gradient(180deg, rgba(20, 14, 32, 0.45) 0%, transparent 24%, transparent 74%, rgba(20, 14, 32, 0.88) 100%);
+      z-index: 30;
+      overflow-y: auto;
+    }
+
+    .entry-topbar {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      height: 68px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 212, 38, 0.24);
+      flex-shrink: 0;
+    }
+
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+
+    .wall-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid var(--gold);
+      background: linear-gradient(180deg, #b91c1c, #7f1d1d);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+    }
+
+    .identity-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px 4px 9px;
+      border-radius: 999px;
+      background: rgba(24, 18, 36, 0.82);
+      border: 2px solid rgba(255, 212, 38, 0.48);
+    }
+
+    .avatar-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 212, 38, 0.2);
+      border: 1.5px solid var(--gold);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .id-text { display: flex; flex-direction: column; max-width: 120px; }
+    .id-name { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .id-sub { font-size: 10px; color: #fde68a; }
+
+    .entry-main {
+      flex: 1;
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 28px 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    .hero-col { max-width: 530px; }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(185, 28, 28, 0.45);
+      border: 1.5px solid var(--gold);
+      color: #fef08a;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      margin: 0 0 12px;
+      font-size: clamp(38px, 5vw, 60px);
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: 0.08em;
+      background: linear-gradient(180deg, #fffef0 0%, #ffd426 55%, #ea580c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 18px rgba(185, 28, 28, 0.45));
+    }
+
+    .hero-lead {
+      margin: 0 0 22px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #fef3c7;
+    }
+
+    .entry-stats {
+      margin-top: 14px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+    }
+
+    .entry-footer {
+      background: rgba(20, 14, 32, 0.88);
+      border-top: 1.5px solid rgba(255, 212, 38, 0.3);
+      flex-shrink: 0;
+    }
+
+    .feature-rail {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .f-col { padding: 13px 16px 15px 0; border-right: 1px solid rgba(255, 212, 38, 0.14); }
+    .f-col:not(:first-child) { padding-left: 16px; }
+    .f-col:last-child { border-right: none; padding-right: 0; }
+    .f-col h3 { margin: 0 0 4px; font-size: 13px; font-weight: 800; color: var(--gold); }
+    .f-col p { margin: 0; font-size: 11.5px; line-height: 1.5; color: #fde68a; opacity: 0.9; }
+
+    /* ================= MODALS ================= */
+    .modal-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(14, 10, 24, 0.72);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+    }
+
+    .modal-card {
+      width: min(92vw, 480px);
+      padding: 24px 26px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #2b1a2e, #181024);
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+    }
+
+    .tab-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { flex: 1; padding: 8px; border-radius: 10px; border: 1.5px solid rgba(255, 212, 38, 0.35); background: rgba(255, 255, 255, 0.06); color: #fde68a; font-weight: 800; cursor: pointer; }
+    .tab-btn.active { background: var(--gold); color: #291507; border-color: #ffffff; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+    .field label { font-size: 11.5px; color: #fde68a; }
+    .text-in { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid rgba(255, 212, 38, 0.45); background: rgba(16, 10, 24, 0.9); color: #ffffff; font-size: 14px; }
+    .avatar-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+    .avatar-opt { appearance: none; border: 1.5px solid rgba(255, 212, 38, 0.3); background: rgba(255, 255, 255, 0.05); color: #ffffff; border-radius: 10px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; font-size: 10px; cursor: pointer; }
+    .avatar-opt.selected { background: var(--gold); color: #291507; border-color: #ffffff; }
+    .form-err { margin-bottom: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(239, 68, 68, 0.3); border: 1.5px solid #fda4af; font-size: 12px; }
+    .lb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .lb-table th, .lb-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid rgba(255, 212, 38, 0.16); }
+    .lb-table tr.is-self td { background: rgba(255, 212, 38, 0.2); }
+    .lb-empty { padding: 22px 10px; text-align: center; font-size: 13px; line-height: 1.6; color: #fde68a; }
+
+    @media (max-width: 860px) {
+      .entry-topbar { padding: 0 12px; height: 56px; }
+      .brand-title, .id-text { display: none; }
+      .entry-main { padding: 10px 14px; }
+      .feature-rail { padding: 0 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .f-col { padding: 9px 8px 9px 0; border-right: none; border-bottom: 1px solid rgba(255, 212, 38, 0.14); }
+      .f-col:not(:first-child) { padding-left: 0; }
+      .f-col:nth-child(even) { padding-left: 10px; border-left: 1px solid rgba(255, 212, 38, 0.14); }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game-canvas"></canvas>
+    <div id="hit-flash"></div>
+    <div id="toast"></div>
+    <div id="turn-banner" class="hidden">TURN RIGHT [D / →] ▶</div>
+    <div id="danger-banner" class="hidden">⚠ BRONZE BEASTS ON YOUR HEELS — DO NOT STUMBLE!</div>
+
+    <!-- In-Game HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-group">
+        <span class="hud-chip gold">SCORE <span id="hud-score">0</span></span>
+        <span class="hud-chip">🏯 <span id="hud-dist">0m</span></span>
+        <span class="hud-chip gold">🪙 <span id="hud-coins">0</span></span>
+      </div>
+      <div class="hud-group">
+        <span id="hud-power" class="hud-chip jade">🏯 GREAT WALL</span>
+        <button id="btn-hud-restart" class="seal-btn gold" type="button">Restart</button>
+        <button id="btn-hud-home" class="seal-btn" type="button">Home</button>
+        <button id="btn-hud-mute" class="seal-btn" type="button" aria-label="Mute">🔊</button>
+      </div>
+    </header>
+
+    <!-- Entry Screen -->
+    <section id="title-overlay" aria-label="Beacon Run Home">
+      <nav class="entry-topbar">
+        <div class="brand-row">
+          <a class="seal-btn" href="../../" style="padding:6px 12px;font-size:11px;">&larr; COSMOS</a>
+          <span class="wall-badge">🏯</span>
+          <span class="brand-title">BEACON RUN</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="identity-chip">
+            <div id="entry-avatar" class="avatar-dot">▲</div>
+            <div class="id-text">
+              <div id="entry-name" class="id-name">Border Scout</div>
+              <div id="entry-sub" class="id-sub">Local Save</div>
+            </div>
+            <button id="btn-entry-auth" class="seal-btn" type="button" style="padding:5px 11px;font-size:11px;">Sign In</button>
+          </div>
+          <button id="btn-entry-lb" class="seal-btn gold" type="button" style="padding:6px 12px;font-size:11.5px;">Ranks</button>
+        </div>
+      </nav>
+
+      <main class="entry-main">
+        <div class="hero-col">
+          <div class="hero-pill">🔥 ANCIENT GREAT WALL ENDLESS RUNNER</div>
+          <h1 class="hero-title">BEACON RUN</h1>
+          <p class="hero-lead">
+            Carry the glowing Jade Imperial Scroll across the endless Great Wall at sunset! Whip 90° around Watchtower corners, vault blazing braziers &amp; wall breaches, slide under crimson beams, and outrun the Shadow Bronze Beasts!
+          </p>
+
+          <div>
+            <button id="btn-start" class="seal-btn launch" type="button">RUN THE WALL ➜</button>
+          </div>
+
+          <div id="entry-stats" class="entry-stats">BEST 0 · FARTHEST 0m · COINS 0</div>
+        </div>
+      </main>
+
+      <footer class="entry-footer">
+        <div class="feature-rail">
+          <div class="f-col">
+            <h3>🏯 90° Watchtower Turns</h3>
+            <p>Press A/D or Swipe Left/Right inside each Watchtower corner for an instant 90° camera whip.</p>
+          </div>
+          <div class="f-col">
+            <h3>🔥 Jump, Slide &amp; Weave</h3>
+            <p>W / Space / Swipe Up jumps braziers &amp; breaches · S / Swipe Down slides under low beams.</p>
+          </div>
+          <div class="f-col">
+            <h3>👹 Bronze Beast Pursuit</h3>
+            <p>Stumble once and the red-eyed Bronze Beasts surge right behind you — don't slip twice!</p>
+          </div>
+          <div class="f-col">
+            <h3>🪙 Brass Coins &amp; Relics</h3>
+            <p>Collect Kaiyuan brass coins and grab Jade Magnet, Jade Shield, and Dragon Flame Dash.</p>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="end-overlay" class="modal-center hidden">
+      <div class="modal-card" style="text-align:center;">
+        <div style="font-size:12px;font-weight:900;letter-spacing:0.18em;color:var(--gold);margin-bottom:6px;">THE BEACONS STILL BURN</div>
+        <h2 style="margin:0 0 8px;font-size:24px;font-weight:900;">Run Ended</h2>
+        <p id="end-reason" style="margin:0 0 8px;font-size:14px;font-weight:800;color:#fca5a5;"></p>
+        <p id="end-stats" style="margin:0 0 22px;font-size:13.5px;color:#fde68a;"></p>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <button id="btn-end-lb" class="seal-btn gold" type="button">Ranks</button>
+          <button id="btn-end-home" class="seal-btn" type="button">Home</button>
+          <button id="btn-end-retry" class="seal-btn launch" type="button" style="padding:10px 24px;font-size:14px;">Run Again ↻</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auth Modal -->
+    <section id="auth-overlay" class="modal-center hidden">
+      <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:18px;font-weight:900;">Pocket Cosmos Identity</h3>
+          <button id="btn-close-auth" class="seal-btn" type="button" style="padding:5px 11px;font-size:11px;">Close</button>
+        </div>
+        <div id="auth-form-box">
+          <div class="tab-row">
+            <button id="tab-login" class="tab-btn active" type="button">Sign In</button>
+            <button id="tab-register" class="tab-btn" type="button">Register</button>
+          </div>
+          <div class="field"><label for="in-user">Username</label><input id="in-user" class="text-in" maxlength="20" placeholder="WallScout_01" /></div>
+          <div class="field"><label for="in-pass">Password (6+ chars)</label><input id="in-pass" class="text-in" type="password" maxlength="72" /></div>
+          <div id="avatar-wrap" class="field hidden"><label>Emblem</label><div id="avatar-grid" class="avatar-grid"></div></div>
+          <div id="auth-err" class="form-err hidden"></div>
+          <button id="btn-auth-submit" class="seal-btn launch" type="button" style="width:100%;padding:10px;font-size:14px;">Sign In</button>
+        </div>
+        <div id="auth-profile-box" class="hidden" style="text-align:center;">
+          <h4 id="profile-name" style="margin:0 0 8px;font-size:20px;">-</h4>
+          <p id="profile-stats" style="margin:0 0 18px;font-size:13px;color:#fde68a;"></p>
+          <button id="btn-signout" class="seal-btn" type="button">Sign Out</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Leaderboard Modal -->
+    <section id="lb-overlay" class="modal-center hidden">
+      <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:18px;font-weight:900;">🏆 Great Wall Hall of Scouts</h3>
+          <button id="btn-close-lb" class="seal-btn" type="button" style="padding:5px 11px;font-size:11px;">Close</button>
+        </div>
+        <div id="lb-content"></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
