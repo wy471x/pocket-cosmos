@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sleigh Drop · Aurora Christmas Gift Delivery</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23dc2626'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --night: #07112b;
+      --gold: #fde047;
+      --red: #ef4444;
+      --green: #34d399;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--night); color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+    }
+    .hidden { display: none !important; }
+
+    #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+    .festive-btn {
+      cursor: pointer; border-radius: 999px;
+      border: 2px solid rgba(253, 224, 71, 0.7);
+      background: rgba(12, 26, 56, 0.88); color: #fef9c3;
+      font-weight: 800; font-size: 13px; padding: 8px 16px;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .festive-btn:hover { filter: brightness(1.14); transform: translateY(-2px); }
+    .festive-btn.gold {
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      border-color: #ffffff; color: #291507;
+      box-shadow: 0 4px 0 #92400e;
+    }
+    .festive-btn.launch {
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+      border: 3px solid var(--gold); color: #fffbeb;
+      font-size: 17px; font-weight: 900; letter-spacing: 0.08em;
+      padding: 13px 34px;
+      box-shadow: 0 6px 0 #7f1d1d, 0 12px 30px rgba(239, 68, 68, 0.45);
+    }
+
+    #title-overlay {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 18px 24px 20px;
+      background: linear-gradient(90deg, rgba(7, 17, 43, 0.86) 0%, rgba(7, 17, 43, 0.44) 55%, rgba(7, 17, 43, 0.15) 100%);
+      overflow-y: auto;
+    }
+    .entry-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .back-pill {
+      text-decoration: none; color: #fef08a;
+      background: rgba(12, 26, 56, 0.88);
+      border: 1.5px solid rgba(253, 224, 71, 0.6);
+      border-radius: 999px; padding: 6px 13px;
+      font-size: 12px; font-weight: 800;
+    }
+    .brand-title { font-size: 15px; font-weight: 900; letter-spacing: 0.14em; color: var(--gold); }
+    .entry-right { display: flex; align-items: center; gap: 10px; }
+    .acct-chip {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 10px 5px 8px; border-radius: 999px;
+      background: rgba(12, 26, 56, 0.88);
+      border: 1.5px solid rgba(147, 197, 253, 0.35);
+    }
+    .acct-av {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #dc2626, #15803d);
+      border: 1.5px solid var(--gold); display: grid; place-items: center;
+      font-size: 14px; color: var(--gold);
+    }
+    .acct-name { font-size: 12px; font-weight: 800; }
+    .acct-sub { font-size: 10px; color: #7dd3fc; }
+
+    .entry-hero { max-width: 580px; margin: auto 0; }
+    .entry-kicker {
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      background: rgba(220, 38, 38, 0.32); border: 1.5px solid var(--gold);
+      color: var(--gold); font-size: 11.5px; font-weight: 900;
+      letter-spacing: 0.14em; margin-bottom: 12px;
+    }
+    .entry-hero h1 {
+      font-size: clamp(38px, 5.4vw, 62px); font-weight: 950;
+      letter-spacing: 0.06em; line-height: 1.04;
+      background: linear-gradient(180deg, #ffffff 0%, #fef08a 58%, #f59e0b 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6));
+      margin-bottom: 12px;
+    }
+    .entry-hero p { font-size: 15px; line-height: 1.58; color: #e2e8f0; margin-bottom: 20px; }
+    .entry-stats { margin-top: 14px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: #fef08a; }
+
+    .entry-footer {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px; border-top: 1px solid rgba(253, 224, 71, 0.25); padding-top: 14px;
+    }
+    .guide-box {
+      background: rgba(7, 17, 43, 0.78); border: 1px solid rgba(147, 197, 253, 0.22);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .guide-box h3 { font-size: 12.5px; color: var(--gold); margin-bottom: 4px; }
+    .guide-box p { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+    #hud {
+      position: fixed; top: 12px; left: 16px; right: 16px; z-index: 15;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; pointer-events: none;
+    }
+    .hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; pointer-events: auto; }
+    .hud-pill {
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(7, 17, 43, 0.84); border: 1.5px solid rgba(253, 224, 71, 0.55);
+      font-size: 13px; font-weight: 900; color: #fffbeb;
+      backdrop-filter: blur(6px);
+    }
+    .hud-pill.green { border-color: rgba(52, 211, 153, 0.7); color: #a7f3d0; }
+
+    #toast {
+      position: fixed; top: 64px; left: 50%; transform: translate(-50%, -8px);
+      padding: 8px 18px; border-radius: 999px;
+      background: rgba(7, 17, 43, 0.94); border: 2px solid var(--gold);
+      color: #fef9c3; font-size: 13px; font-weight: 800;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 40;
+      white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(5, 11, 28, 0.8); backdrop-filter: blur(8px);
+      display: grid; place-items: center; padding: 16px;
+    }
+    .modal-card {
+      width: min(470px, 94vw);
+      background: linear-gradient(180deg, #132852, #07112b);
+      border: 2.5px solid var(--gold); border-radius: 18px;
+      padding: 22px 24px; text-align: center;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.7);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-card h2 { font-size: 22px; color: #fffbeb; margin-bottom: 6px; }
+    .ev-tag { font-size: 11.5px; font-weight: 900; letter-spacing: 0.14em; color: var(--gold); margin-bottom: 6px; }
+    .ev-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+    .ev-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .auth-tab {
+      flex: 1; padding: 8px; border-radius: 10px;
+      border: 1.5px solid rgba(147, 197, 253, 0.3);
+      background: rgba(12, 26, 56, 0.7); color: #cbd5e1; font-weight: 800; cursor: pointer;
+    }
+    .auth-tab.active { border-color: var(--gold); color: var(--gold); background: rgba(185, 28, 28, 0.45); }
+    .auth-input {
+      width: 100%; padding: 10px 12px; margin-bottom: 10px; border-radius: 10px;
+      border: 1.5px solid rgba(147, 197, 253, 0.35);
+      background: rgba(7, 17, 43, 0.9); color: #fff; font-size: 14px;
+    }
+    .avatar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .avatar-opt {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px; border-radius: 10px; cursor: pointer;
+      background: rgba(12, 26, 56, 0.85); border: 1.5px solid rgba(147, 197, 253, 0.3);
+      color: #fff; font-weight: 700;
+    }
+    .avatar-opt.selected { border-color: var(--gold); color: var(--gold); }
+    .auth-err { color: #fca5a5; font-size: 12.5px; margin-bottom: 8px; font-weight: 700; }
+
+    .lb-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    .lb-table th { color: var(--gold); padding: 8px 6px; border-bottom: 1.5px solid rgba(253, 224, 71, 0.35); }
+    .lb-table td { padding: 8px 6px; border-bottom: 1px solid rgba(148, 163, 184, 0.18); color: #e2e8f0; }
+    .lb-table tr.is-self td { background: rgba(253, 224, 71, 0.14); color: #fffbeb; }
+    .lb-empty { padding: 16px 6px; color: var(--muted); font-size: 13.5px; }
+
+    @media (max-width: 780px) {
+      .entry-footer { grid-template-columns: 1fr 1fr; }
+      #title-overlay { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="toast"></div>
+
+  <section id="title-overlay">
+    <div class="entry-top">
+      <div class="brand-left">
+        <a class="back-pill" href="../../">← COSMOS</a>
+        <span class="brand-title">🛷 SLEIGH DROP</span>
+      </div>
+      <div class="entry-right">
+        <div class="acct-chip">
+          <div class="acct-av" id="entry-avatar">▲</div>
+          <div>
+            <div class="acct-name" id="entry-name">Jolly Santa</div>
+            <div class="acct-sub" id="entry-sub">Local Save</div>
+          </div>
+          <button class="festive-btn" id="btn-entry-auth" type="button">Sign In</button>
+        </div>
+        <button class="festive-btn gold" id="btn-entry-lb" type="button">Ranks</button>
+      </div>
+    </div>
+
+    <div class="entry-hero">
+      <div class="entry-kicker">🎄 CHRISTMAS EVE AURORA EDITION</div>
+      <h1>SLEIGH DROP</h1>
+      <p>
+        Soar across a glowing Northern Lights snow village with Santa &amp; Rudolph! Drop ribboned gifts
+        into warm chimneys to play sparkling <em>Jingle Bells</em> combo chains, catch Hot Cocoa Magnets,
+        and ignite Rainbow Aurora Fever before midnight!
+      </p>
+      <button class="festive-btn launch" id="btn-start" type="button">LAUNCH SLEIGH ➜</button>
+      <div class="entry-stats" id="entry-stats">BEST 0 · MOST GIFTS 0 · MAX STREAK 0×</div>
+    </div>
+
+    <div class="entry-footer">
+      <div class="guide-box">
+        <h3>🎁 One-Tap Gift Drop</h3>
+        <p>Click, tap, or press SPACE to drop gifts. Move mouse or W/S to steer sleigh altitude.</p>
+      </div>
+      <div class="guide-box">
+        <h3>🔔 Jingle Bells Streaks</h3>
+        <p>Every chimney hit plays the next melody note &amp; builds combo up to 5× multiplier!</p>
+      </div>
+      <div class="guide-box">
+        <h3>🌈 Rainbow Aurora Fever</h3>
+        <p>Hit 5 chimneys in a row to trigger Fever Mode: twin gift drops &amp; 2× holiday points!</p>
+      </div>
+      <div class="guide-box">
+        <h3>⭐ Golden Chimneys &amp; Cocoa</h3>
+        <p>Golden Chimneys grant 3× points &amp; +4s time; Hot Cocoa pulls gifts straight into chimneys!</p>
+      </div>
+    </div>
+  </section>
+
+  <header id="hud" class="hidden">
+    <div class="hud-group">
+      <span class="hud-pill">SCORE <strong id="hud-score">0</strong></span>
+      <span class="hud-pill">🎁 <strong id="hud-delivered">0</strong></span>
+      <span class="hud-pill">🔔 <strong id="hud-combo">0×</strong></span>
+      <span class="hud-pill">⏱ <strong id="hud-time">90s</strong></span>
+    </div>
+    <div class="hud-group">
+      <span class="hud-pill green" id="hud-buff">🎄 CHRISTMAS EVE</span>
+      <button class="festive-btn gold" id="btn-hud-restart" type="button">Restart</button>
+      <button class="festive-btn" id="btn-hud-home" type="button">Home</button>
+      <button class="festive-btn" id="btn-hud-mute" type="button">🔊</button>
+    </div>
+  </header>
+
+  <div id="end-overlay" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="ev-tag">🎄 MERRY CHRISTMAS!</div>
+      <h2 id="end-rank">Chief Santa of the Aurora</h2>
+      <p class="ev-sub" id="end-stats"></p>
+      <div class="ev-actions">
+        <button class="festive-btn gold" id="btn-end-lb" type="button">Ranks</button>
+        <button class="festive-btn" id="btn-end-home" type="button">Home</button>
+        <button class="festive-btn launch" id="btn-end-retry" type="button">Fly Again ↻</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="auth-overlay" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>☁ Pocket Cosmos Account</h2>
+        <button class="festive-btn" id="btn-close-auth" type="button">Close</button>
+      </div>
+      <div id="auth-form-box">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tab-login" type="button">Sign In</button>
+          <button class="auth-tab" id="tab-register" type="button">Create Account</button>
+        </div>
+        <input class="auth-input" id="in-user" type="text" placeholder="Username (2-20 chars)" />
+        <input class="auth-input" id="in-pass" type="password" placeholder="Password (6+ chars)" />
+        <div id="avatar-wrap" class="hidden"><div class="avatar-grid" id="avatar-grid"></div></div>
+        <div class="auth-err hidden" id="auth-err"></div>
+        <button class="festive-btn launch" id="btn-auth-submit" type="button" style="width:100%;">Sign In</button>
+      </div>
+      <div id="auth-profile-box" class="hidden">
+        <h3 id="profile-name" style="color:var(--gold);margin-bottom:6px;"></h3>
+        <p id="profile-stats" class="ev-sub"></p>
+        <button class="festive-btn" id="btn-signout" type="button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lb-overlay" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🏆 North Pole Hall of Fame</h2>
+        <button class="festive-btn" id="btn-close-lb" type="button">Close</button>
+      </div>
+      <div id="lb-content"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
