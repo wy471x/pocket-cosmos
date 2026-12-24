@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Acorn Catapult — Pocket Cosmos</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23102116'/%3E%3Cpath d='M32 10c2 5 6 6 9 5-1 4-5 6-9 5z' fill='%2386efac'/%3E%3Cpath d='M18 26c0-8 28-8 28 0v4H18z' fill='%2378350f' stroke='%23f59e0b' stroke-width='2'/%3E%3Cpath d='M21 30h22v8c0 10-7 16-11 18-4-2-11-8-11-18z' fill='%23d97706'/%3E%3Cellipse cx='27' cy='38' rx='3' ry='7' fill='%23fde68a' opacity='0.55'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../shared/casual-shell.css" />
+  <style>
+    :root {
+      --bg1: #102116;
+      --bg2: #1e3a24;
+      --accent: #f59e0b;
+      --accent2: #86efac;
+      --surface: rgba(14, 30, 19, 0.88);
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .acorn-stage-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    #game-canvas {
+      display: block;
+      aspect-ratio: 960 / 520;
+      max-width: min(1040px, 100%);
+      max-height: 100%;
+      width: 100%;
+      height: auto;
+      border-radius: 20px;
+      border: 2px solid color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.25));
+      box-shadow:
+        0 20px 60px rgba(4, 14, 7, 0.72),
+        0 0 34px color-mix(in srgb, var(--accent) 22%, transparent),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+      cursor: grab;
+      touch-action: none;
+      background: #1b3622;
+    }
+
+    #game-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    @media (min-aspect-ratio: 960/560) {
+      #game-canvas {
+        width: auto;
+        height: 100%;
+      }
+    }
+
+    .acorn-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 15px;
+      border-radius: 999px;
+      background: rgba(16, 33, 22, 0.82);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fef3c7;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      pointer-events: none;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+      transition: opacity 0.25s ease;
+    }
+
+    .acorn-hint.fade {
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Circuit Glow — Pocket Cosmos</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23080f1f'/%3E%3Cpath d='M16 18 H36 V46 H48' fill='none' stroke='%2338bdf8' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 46 H26 V32 H48 V18' fill='none' stroke='%23fb923c' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/%3E%3Ccircle cx='16' cy='18' r='6' fill='%2338bdf8'/%3E%3Ccircle cx='48' cy='46' r='6' fill='%2338bdf8'/%3E%3Ccircle cx='16' cy='46' r='5.5' fill='%23fb923c'/%3E%3Ccircle cx='48' cy='18' r='5.5' fill='%23fb923c'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../shared/casual-shell.css" />
+  <style>
+    :root {
+      --bg1: #080f1f;
+      --bg2: #131f3b;
+      --accent: #38bdf8;
+      --accent2: #fb923c;
+      --surface: rgba(8, 17, 36, 0.9);
+    }
+
+    #bg-pcb {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .cg-stage-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .cg-top-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 100%;
+      flex-shrink: 0;
+    }
+
+    .cg-level-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgba(8, 16, 34, 0.84);
+      border: 1.5px solid color-mix(in srgb, var(--accent) 38%, transparent);
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+
+    .cg-lvl-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 27, 54, 0.85);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+    }
+    .cg-lvl-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .cg-lvl-btn.cleared {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.22);
+      color: #a7f3d0;
+    }
+    .cg-lvl-btn.active {
+      border-color: var(--accent2);
+      background: linear-gradient(180deg, var(--accent), #0284c7);
+      color: #04101f;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+      transform: scale(1.08);
+    }
+
+    .cg-mini-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cg-mini-btn {
+      padding: 5px 11px;
+      font-size: 11.5px;
+    }
+
+    .cg-board-shell {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #circuit-canvas {
+      display: block;
+      border-radius: 18px;
+      border: 2px solid color-mix(in srgb, var(--accent) 52%, transparent);
+      background: #070e1d;
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.68),
+        0 0 28px rgba(56, 189, 248, 0.2),
+        inset 0 0 24px rgba(56, 189, 248, 0.08);
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .cg-footer-bar {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .cg-lvl-badge {
+      color: var(--accent2);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    @media (max-width: 640px) {
+      .cg-lvl-btn { width: 25px; height: 25px; font-size: 11px; }
+      .cg-footer-bar { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-pcb" aria-hidden="true"></canvas>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

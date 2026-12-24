@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Prism 2048 — Pocket Cosmos</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23a855f7'/%3E%3Cstop offset='100%25' stop-color='%23f472b6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b1024'/%3E%3Cpolygon points='32,8 56,32 32,56 8,32' fill='url(%23g)' stroke='%23ffffff' stroke-width='2.5' stroke-opacity='0.85'/%3E%3Cpolygon points='32,16 46,32 32,48 18,32' fill='%23ffffff' fill-opacity='0.22'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../shared/casual-shell.css" />
+  <style>
+    :root {
+      --bg1: #0b1024;
+      --bg2: #1b1238;
+      --accent: #a855f7;
+      --accent2: #38bdf8;
+      --surface: rgba(14, 15, 38, 0.84);
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Prism 2048 Stage Layout */
+    .prism-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .prism-board-frame {
+      position: relative;
+      width: min(88vw, 72vh, 470px);
+      aspect-ratio: 1 / 1;
+      padding: 13px;
+      border-radius: 26px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(168, 85, 247, 0.12) 45%, rgba(56, 189, 248, 0.12) 100%),
+        rgba(12, 16, 38, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 26px 64px rgba(4, 6, 22, 0.72),
+        0 0 42px rgba(168, 85, 247, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 0 -1px 0 rgba(56, 189, 248, 0.22);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      touch-action: none;
+      --gap: 11px;
+    }
+
+    .prism-board-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .prism-grid-bg {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: var(--gap);
+    }
+
+    .prism-slot {
+      border-radius: 16px;
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.06), rgba(9, 13, 34, 0.48));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 2px 8px rgba(3, 6, 18, 0.48);
+    }
+
+    .prism-tile-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .prism-fx-canvas {
+      position: absolute;
+      inset: -32px;
+      width: calc(100% + 64px);
+      height: calc(100% + 64px);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Tile Base */
+    .prism-tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc((100% - 3 * var(--gap)) / 4);
+      height: calc((100% - 3 * var(--gap)) / 4);
+      transform: translate(
+        calc(var(--c) * (100% + var(--gap))),
+        calc(var(--r) * (100% + var(--gap)))
+      );
+      transition: transform 115ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      z-index: 4;
+    }
+
+    .prism-tile.is-ghost {
+      z-index: 2;
+    }
+
+    .prism-tile.is-merged {
+      z-index: 8;
+    }
+
+    .prism-tile-face {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      font-size: clamp(22px, 5.4vw, 38px);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.36);
+      box-shadow:
+        0 8px 18px rgba(5, 8, 26, 0.42),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.24);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Cut-glass prism sheen */
+    .prism-tile-face::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 42%, transparent 52%);
+      pointer-events: none;
+    }
+
+    .prism-tile-face::after {
+      content: '';
+      position: absolute;
+      right: -25%;
+      bottom: -35%;
+      width: 85%;
+      height: 85%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.2), transparent 68%);
+      pointer-events: none;
+    }
+
+    .prism-tile-val {
+      position: relative;
+      z-index: 2;
+      line-height: 1;
+    }
+
+    /* Animations */
+    .prism-tile.anim-spawn .prism-tile-face {
+      animation: prismSpawn 170ms cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+    }
+    .prism-tile.anim-merge .prism-tile-face {
+      animation: prismMerge 210ms cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+    }
+
+    @keyframes prismSpawn {
+      0% { transform: scale(0.35); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes prismMerge {
+      0% { transform: scale(0.84); filter: brightness(1.45); }
+      48% { transform: scale(1.16); filter: brightness(1.25); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    @keyframes prismHaloPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.12); }
+    }
+
+    /* Font scale for 3+ digit tiles */
+    .tile-v128 .prism-tile-face,
+    .tile-v256 .prism-tile-face,
+    .tile-v512 .prism-tile-face {
+      font-size: clamp(20px, 4.7vw, 33px);
+    }
+    .tile-v1024 .prism-tile-face,
+    .tile-v2048 .prism-tile-face,
+    .tile-v4096 .prism-tile-face {
+      font-size: clamp(17px, 3.8vw, 27px);
+      letter-spacing: -0.03em;
+    }
+
+    /* Distinct vibrant gradients 2 -> 4096+ */
+    .tile-v2 .prism-tile-face {
+      background: linear-gradient(145deg, #4b5e96 0%, #2a3663 100%);
+      border-color: rgba(148, 197, 255, 0.38);
+      color: #e0f2fe;
+    }
+    .tile-v4 .prism-tile-face {
+      background: linear-gradient(145deg, #22d3ee 0%, #0284c7 100%);
+      border-color: rgba(165, 243, 252, 0.56);
+    }
+    .tile-v8 .prism-tile-face {
+      background: linear-gradient(145deg, #2dd4bf 0%, #0d9488 100%);
+      border-color: rgba(153, 246, 228, 0.6);
+    }
+    .tile-v16 .prism-tile-face {
+      background: linear-gradient(145deg, #34d399 0%, #059669 100%);
+      border-color: rgba(167, 243, 208, 0.6);
+    }
+    .tile-v32 .prism-tile-face {
+      background: linear-gradient(145deg, #818cf8 0%, #4f46e5 100%);
+      border-color: rgba(199, 210, 254, 0.64);
+    }
+    .tile-v64 .prism-tile-face {
+      background: linear-gradient(145deg, #c084fc 0%, #7e22ce 100%);
+      border-color: rgba(233, 213, 255, 0.7);
+      box-shadow: 0 8px 20px rgba(168, 85, 247, 0.36), inset 0 1.5px 0 rgba(255, 255, 255, 0.5);
+    }
+    .tile-v128 .prism-tile-face {
+      background: linear-gradient(145deg, #f472b6 0%, #db2777 100%);
+      border-color: rgba(251, 207, 232, 0.75);
+      box-shadow: 0 8px 22px rgba(236, 72, 153, 0.42), inset 0 1.5px 0 rgba(255, 255, 255, 0.52);
+    }
+    .tile-v256 .prism-tile-face {
+      background: linear-gradient(145deg, #fb923c 0%, #ea580c 100%);
+      border-color: rgba(254, 215, 170, 0.8);
+      box-shadow: 0 8px 24px rgba(249, 115, 22, 0.48), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    /* Subtle Glow Halos on 512 / 1024 / 2048 / 4096+ */
+    .tile-v512 .prism-tile-face {
+      background: linear-gradient(145deg, #fde047 0%, #f59e0b 65%, #d97706 100%);
+      color: #271504;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      border-color: #fef08a;
+      box-shadow:
+        0 0 20px rgba(250, 204, 21, 0.62),
+        0 8px 22px rgba(217, 119, 6, 0.5),
+        inset 0 2px 0 rgba(255, 255, 255, 0.75);
+      animation: prismHaloPulse 2.8s ease-in-out infinite;
+    }
+    .tile-v1024 .prism-tile-face {
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 48%, #c084fc 100%);
+      border-color: #e0f2fe;
+      box-shadow:
+        0 0 26px rgba(56, 189, 248, 0.72),
+        0 0 42px rgba(168, 85, 247, 0.45),
+        inset 0 2px 0 rgba(255, 255, 255, 0.8);
+      animation: prismHaloPulse 2.4s ease-in-out infinite;
+    }
+    .tile-v2048 .prism-tile-face {
+      background: linear-gradient(135deg, #fef08a 0%, #38bdf8 38%, #c084fc 72%, #f472b6 100%);
+      color: #0b1024;
+      text-shadow: 0 1px 1px rgba(255, 255, 255, 0.6);
+      border: 2px solid #ffffff;
+      box-shadow:
+        0 0 30px rgba(254, 240, 138, 0.85),
+        0 0 54px rgba(168, 85, 247, 0.65),
+        inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      animation: prismHaloPulse 2s ease-in-out infinite;
+    }
+    .tile-v4096 .prism-tile-face {
+      background: linear-gradient(135deg, #f43f5e 0%, #a855f7 50%, #06b6d4 100%);
+      border: 2px solid #ffffff;
+      box-shadow:
+        0 0 34px rgba(244, 63, 94, 0.8),
+        0 0 56px rgba(6, 182, 212, 0.65),
+        inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      animation: prismHaloPulse 1.8s ease-in-out infinite;
+    }
+
+    .prism-footer-hint {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(226, 232, 240, 0.82);
+      letter-spacing: 0.04em;
+      background: rgba(14, 15, 38, 0.66);
+      border: 1px solid rgba(168, 85, 247, 0.34);
+      padding: 6px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+    .prism-footer-hint .endless-badge {
+      color: #fde047;
+      font-weight: 900;
+      display: none;
+    }
+    .prism-footer-hint .endless-badge.active {
+      display: inline;
+    }
+
+    .prism-undo-btn {
+      border-color: color-mix(in srgb, var(--accent2) 78%, white 20%);
+      color: #e0f2fe;
+    }
+
+    @media (max-width: 520px) {
+      .prism-board-frame {
+        padding: 10px;
+        border-radius: 20px;
+        --gap: 8px;
+      }
+      .prism-slot,
+      .prism-tile-face {
+        border-radius: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

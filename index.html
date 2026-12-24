@@ -946,13 +946,16 @@
         }
       }
       if (game.metricType === 'score') {
+        const fallback = game.badge
+          || (game.id === 'iron-vanguard' ? '3 Stages · 3 Bosses'
+            : game.chapters > 1 ? `${game.chapters} Stages` : 'High Score Arcade');
         try {
           const raw = window.localStorage?.getItem(game.saveKey);
           const parsed = raw ? JSON.parse(raw) : null;
           const score = Number(parsed?.bestScore) || 0;
-          return score > 0 ? `Best ${score.toLocaleString()} pts` : `${game.chapters} Stages · 3 Bosses`;
+          return score > 0 ? `Best ${score.toLocaleString()} pts` : fallback;
         } catch (_) {
-          return `${game.chapters} Stages · 3 Bosses`;
+          return fallback;
         }
       }
       const clears = game.id === 'mirage-cloister' ? getMirageClears() : readLocalClears(game.saveKey);
