@@ -61,14 +61,18 @@ function loadLocalSave() {
     const raw = window.localStorage?.getItem(LOCAL_SAVE_KEY);
     if (raw) {
       const p = JSON.parse(raw);
-      return {
-        bestScore: Number(p.bestScore) || 0,
-        bestDistance: Number(p.bestDistance) || 0,
-        totalCoins: Number(p.totalCoins) || 0,
-      };
+      const bestScore = Number(p.bestScore) || 0;
+      const bestDistance = Number(p.bestDistance) || 0;
+      const totalCoins = Number(p.totalCoins) || 0;
+      const history = Array.isArray(p.history)
+        ? p.history
+            .filter((r) => r && Number.isFinite(Number(r.score)))
+            .slice(0, 10)
+        : [];
+      return { bestScore, bestDistance, totalCoins, history };
     }
   } catch (_) {}
-  return { bestScore: 0, bestDistance: 0, totalCoins: 0 };
+  return { bestScore: 0, bestDistance: 0, totalCoins: 0, history: [] };
 }
 
 class BeaconRunApp {
@@ -612,9 +616,24 @@ class BeaconRunApp {
     this.elDangerBanner?.classList.add('hidden');
 
     const finalDist = Math.round(this.distance);
-    this.save.bestScore = Math.max(this.save.bestScore, Math.round(this.score));
+    const finalScore = Math.round(this.score);
+    this.save.bestScore = Math.max(this.save.bestScore, finalScore);
     this.save.bestDistance = Math.max(this.save.bestDistance, finalDist);
     this.save.totalCoins += this.coins;
+    if (finalScore > 0 || finalDist > 0) {
+      const entry = {
+        name: this.cloud.isSignedIn() ? this.cloud.profile.username : 'Border Scout',
+        avatarId: this.cloud.profile?.avatar_id || this.selectedAvatar || 'spire',
+        score: finalScore,
+        distance: finalDist,
+        coins: this.coins,
+        turns: this.turnsCleared,
+        at: Date.now(),
+      };
+      const list = Array.isArray(this.save.history) ? [...this.save.history, entry] : [entry];
+      list.sort((a, b) => (b.score - a.score) || (b.distance - a.distance));
+      this.save.history = list.slice(0, 10);
+    }
     try {
       window.localStorage?.setItem(LOCAL_SAVE_KEY, JSON.stringify(this.save));
     } catch (_) {}
@@ -996,7 +1015,7 @@ class BeaconRunApp {
   async _uploadScore() {
     if (!this.cloud.isSignedIn()) return;
     try {
-      await fetch(`${SUPABASE_URL}/rest/v1/rpc/upsert_game_score`, {
+      await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_game_score`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1006,8 +1025,9 @@ class BeaconRunApp {
         body: JSON.stringify({
           p_game_id: GAME_ID,
           p_score: Math.round(this.score),
-          p_clear_time_ms: Math.round(this.distance * 10),
-          p_stages_cleared: this.turnsCleared,
+          p_stage: Math.max(1, this.turnsCleared + 1),
+          p_cleared: this.turnsCleared >= 3,
+          p_clear_time_ms: Math.max(1000, Math.round(this.distance * 40)),
         }),
       });
     } catch (_) {}
@@ -1069,6 +1089,44 @@ class BeaconRunApp {
     this.showToast(`Welcome, ${this.cloud.profile?.username || vu.username}!`);
   }
 
+  _renderLocalLeaderboard() {
+    const entries = Array.isArray(this.save.history) && this.save.history.length
+      ? this.save.history
+      : this.save.bestScore > 0 || this.save.bestDistance > 0
+        ? [{
+            name: this.cloud.isSignedIn() ? this.cloud.profile.username : 'Border Scout',
+            avatarId: this.cloud.profile?.avatar_id || this.selectedAvatar || 'spire',
+            score: this.save.bestScore,
+            distance: this.save.bestDistance,
+            turns: 0,
+          }]
+        : [];
+
+    if (!entries.length) {
+      return `<div class="lb-empty">
+        No Great Wall runs recorded yet.<br />
+        Sprint the Wall to claim <strong>#1</strong> on the Hall of Fame!
+      </div>`;
+    }
+
+    return `<table class="lb-table">
+      <thead><tr><th>Rank</th><th>Scout</th><th>Score</th><th>Distance</th><th>Turns</th></tr></thead>
+      <tbody>${entries.map((r, idx) => {
+        const av = getAvatarMeta(r.avatarId);
+        return `<tr class="${idx === 0 ? 'is-self' : ''}">
+          <td>#${idx + 1}</td>
+          <td>${av.glyph} ${escapeHtml(r.name)}</td>
+          <td><strong>${Number(r.score).toLocaleString()}</strong></td>
+          <td>${Number(r.distance || 0)}m</td>
+          <td>${Number(r.turns || 0)}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+    <div class="lb-empty" style="padding:10px 4px 0;font-size:12px;">
+      Personal Hall of Fame · Best: <strong>${this.save.bestScore.toLocaleString()}</strong> · Farthest: <strong>${this.save.bestDistance}m</strong> · Coins: <strong>${this.save.totalCoins}</strong>
+    </div>`;
+  }
+
   async _openLbModal() {
     this.elLbModal?.classList.remove('hidden');
     if (!this.elLbContent) return;
@@ -1078,26 +1136,24 @@ class BeaconRunApp {
         `${SUPABASE_URL}/rest/v1/game_leaderboard?game_id=eq.${GAME_ID}&order=rank.asc&limit=20`,
         { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } },
       );
-      if (!res.ok) {
-        this.elLbContent.innerHTML = `<div class="lb-empty">Global board awaits migration <code>002_add_multi_game_scores.sql</code>.<br />Local Best: <strong>${this.save.bestScore.toLocaleString()}</strong> · Farthest: <strong>${this.save.bestDistance}m</strong></div>`;
-        return;
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length) {
+          const myUid = this.cloud.getUserId();
+          this.elLbContent.innerHTML = `<table class="lb-table">
+            <thead><tr><th>Rank</th><th>Scout</th><th>Best Score</th><th>Turns</th></tr></thead>
+            <tbody>${rows.map((r) => {
+              const av = getAvatarMeta(r.avatar_id);
+              const self = myUid && r.user_id === myUid;
+              return `<tr class="${self ? 'is-self' : ''}"><td>#${r.rank}</td><td>${av.glyph} ${escapeHtml(r.username)}</td><td><strong>${Number(r.best_score).toLocaleString()}</strong></td><td>${r.clears}</td></tr>`;
+            }).join('')}</tbody>
+          </table>`;
+          return;
+        }
       }
-      const rows = await res.json();
-      if (!Array.isArray(rows) || !rows.length) {
-        this.elLbContent.innerHTML = '<div class="lb-empty">No global runs recorded yet. Sprint the Great Wall to claim #1!</div>';
-        return;
-      }
-      const myUid = this.cloud.getUserId();
-      this.elLbContent.innerHTML = `<table class="lb-table">
-        <thead><tr><th>Rank</th><th>Scout</th><th>Best Score</th><th>Turns</th></tr></thead>
-        <tbody>${rows.map((r) => {
-          const av = getAvatarMeta(r.avatar_id);
-          const self = myUid && r.user_id === myUid;
-          return `<tr class="${self ? 'is-self' : ''}"><td>#${r.rank}</td><td>${av.glyph} ${escapeHtml(r.username)}</td><td><strong>${Number(r.best_score).toLocaleString()}</strong></td><td>${r.clears}</td></tr>`;
-        }).join('')}</tbody>
-      </table>`;
+      this.elLbContent.innerHTML = this._renderLocalLeaderboard();
     } catch (_) {
-      this.elLbContent.innerHTML = `<div class="lb-empty">Offline · Local Best: <strong>${this.save.bestScore.toLocaleString()}</strong></div>`;
+      this.elLbContent.innerHTML = this._renderLocalLeaderboard();
     }
   }
 

@@ -432,6 +432,14 @@ export class MirageCloudClient {
     return { ok: true };
   }
 
+  signIn(username, password) {
+    return this.login(username, password);
+  }
+
+  signOut() {
+    return this.logout();
+  }
+
   async fetchMyProfileAndRecords() {
     if (!this.isSignedIn()) return { ok: false, status: 401, error: 'Not signed in' };
     const fresh = await this._ensureFreshSession();

@@ -916,7 +916,7 @@ class TurboShellApp {
   async _uploadScore() {
     if (!this.cloud.isSignedIn()) return;
     try {
-      await fetch(`${SUPABASE_URL}/rest/v1/rpc/upsert_game_score`, {
+      await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_game_score`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -926,8 +926,9 @@ class TurboShellApp {
         body: JSON.stringify({
           p_game_id: GAME_ID,
           p_score: this.score,
-          p_clear_time_ms: Math.round(this.raceTime * 1000),
-          p_stages_cleared: this.save.clearedSectors.length,
+          p_stage: Math.max(1, this.save.clearedSectors.length),
+          p_cleared: this.save.clearedSectors.length >= 3,
+          p_clear_time_ms: Math.max(1000, Math.round(this.raceTime * 1000)),
         }),
       });
     } catch (_) {}
@@ -999,7 +1000,11 @@ class TurboShellApp {
         { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } },
       );
       if (!res.ok) {
-        this.elLbContent.innerHTML = `<div class="lb-empty">Global board awaits migration <code>002_add_multi_game_scores.sql</code>.<br />Local Best: <strong>${this.save.bestScore.toLocaleString()}</strong> · Sectors: <strong>${this.save.clearedSectors.length}/3</strong></div>`;
+        const av = getAvatarMeta(this.cloud.profile?.avatar_id || 'spire');
+        const name = this.cloud.isSignedIn() ? this.cloud.profile.username : 'Turbo Courier';
+        this.elLbContent.innerHTML = this.save.bestScore > 0
+          ? `<table class="lb-table"><thead><tr><th>Rank</th><th>Courier</th><th>Best Score</th><th>Sectors</th></tr></thead><tbody><tr class="is-self"><td>#1</td><td>${av.glyph} ${escapeHtml(name)}</td><td><strong>${this.save.bestScore.toLocaleString()}</strong></td><td>${this.save.clearedSectors.length}/3</td></tr></tbody></table>`
+          : '<div class="lb-empty">No galactic records yet. Finish Sector 01 to claim #1!</div>';
         return;
       }
       const rows = await res.json();

@@ -929,7 +929,11 @@ class CitadelDawnApp {
         { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } },
       );
       if (!res.ok) {
-        this.elLbContent.innerHTML = `<div class="lb-empty">Global board awaits migration <code>002_add_multi_game_scores.sql</code>.<br />Local Wins: <strong>${this.save.wins}</strong> · Best Score: <strong>${this.save.bestScore.toLocaleString()}</strong></div>`;
+        const av = getAvatarMeta(this.cloud.profile?.avatar_id || 'spire');
+        const name = this.cloud.isSignedIn() ? this.cloud.profile.username : 'Solar Commander';
+        this.elLbContent.innerHTML = this.save.bestScore > 0 || this.save.wins > 0
+          ? `<table class="lb-table"><thead><tr><th>Rank</th><th>Commander</th><th>Best Score</th><th>Wins</th></tr></thead><tbody><tr class="is-self"><td class="rank-cell">#1</td><td>${av.glyph} ${escapeHtml(name)}</td><td><strong>${this.save.bestScore.toLocaleString()}</strong></td><td>${this.save.wins} Wins</td></tr></tbody></table>`
+          : '<div class="lb-empty">No victories recorded yet. Vanquish the Crimson Clan to claim #1!</div>';
         return;
       }
       const rows = await res.json();

@@ -455,7 +455,11 @@ class IronVanguardApp {
         { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } },
       );
       if (!res.ok) {
-        this.elLbContent.innerHTML = `<div class="lb-empty">Global board awaiting database migration <code>002_add_multi_game_scores.sql</code>.<br />Your Local High Score: <strong>${this.save.bestScore}</strong> (Best Stage ${this.save.bestStage || 1}/3)</div>`;
+        const av = getAvatarMeta(this.cloud.profile?.avatar_id || 'spire');
+        const name = this.cloud.isSignedIn() ? this.cloud.profile.username : 'Vanguard Trooper';
+        this.elLbContent.innerHTML = this.save.bestScore > 0
+          ? `<table class="lb-table"><thead><tr><th>Rank</th><th>Trooper</th><th>Best Score</th><th>Stage</th></tr></thead><tbody><tr class="is-self"><td class="rank-cell">#1</td><td><span class="av-g">${av.glyph}</span> ${escapeHtml(name)}</td><td><strong>${this.save.bestScore.toLocaleString()}</strong></td><td>Stage ${this.save.bestStage || 1}/3</td></tr></tbody></table>`
+          : '<div class="lb-empty">No scores posted yet. Deploy and claim #1!</div>';
         return;
       }
       const rows = await res.json();
