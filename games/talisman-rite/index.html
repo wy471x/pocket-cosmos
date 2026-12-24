@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Talisman Rite · Moonlit Taoist Folklore Deckbuilder</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23991b1b'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%23fde047'%3E%E7%AC%A6%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --night: #070b18;
+      --indigo: #111936;
+      --moon: #93c5fd;
+      --gold: #facc15;
+      --amber: #f59e0b;
+      --cinnabar: #dc2626;
+      --crimson-dark: #7f1d1d;
+      --jade: #34d399;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--night);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+      user-select: none;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Moonlit Yizhuang Backdrop */
+    #backdrop {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.18), transparent 52%),
+        linear-gradient(180deg, rgba(7, 11, 24, 0.34) 0%, rgba(7, 11, 24, 0.52) 55%, rgba(6, 9, 20, 0.92) 100%),
+        url('./assets/bg_yizhuang.png') center/cover no-repeat;
+      z-index: 0;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* Buttons */
+    .seal-btn {
+      cursor: pointer;
+      border-radius: 10px;
+      border: 2px solid rgba(250, 204, 21, 0.55);
+      background: rgba(15, 23, 48, 0.9);
+      color: #fef3c7;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 8px 15px;
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    }
+    .seal-btn:hover:not(:disabled) { filter: brightness(1.14); transform: translateY(-2px); }
+    .seal-btn:active:not(:disabled) { transform: translateY(1px); }
+    .seal-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .seal-btn.gold {
+      background: linear-gradient(180deg, #fde047, #d97706);
+      border-color: #fffbeb;
+      color: #271204;
+      box-shadow: 0 4px 0 #78350f;
+    }
+
+    .seal-btn.launch {
+      background: linear-gradient(180deg, #ef4444, #991b1b);
+      border: 2.5px solid var(--gold);
+      color: #fffbeb;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 13px 32px;
+      box-shadow: 0 5px 0 #450a0a, 0 10px 28px rgba(220, 38, 38, 0.45);
+    }
+
+    /* ================= ENTRY SCREEN ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 24px 20px;
+      background: linear-gradient(90deg, rgba(7, 11, 24, 0.88) 0%, rgba(7, 11, 24, 0.56) 52%, rgba(7, 11, 24, 0.32) 100%);
+      overflow-y: auto;
+    }
+
+    .entry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .back-pill {
+      text-decoration: none;
+      color: #fde68a;
+      background: rgba(15, 23, 48, 0.86);
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+    }
+    .entry-right { display: flex; align-items: center; gap: 10px; }
+    .acct-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px 5px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 48, 0.88);
+      border: 1.5px solid rgba(147, 197, 253, 0.35);
+    }
+    .acct-av {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #1e3a8a, #7f1d1d);
+      border: 1.5px solid var(--gold);
+      display: grid; place-items: center;
+      font-size: 14px; color: var(--gold);
+    }
+    .acct-meta { line-height: 1.15; }
+    .acct-name { font-size: 12px; font-weight: 800; color: #fff; }
+    .acct-sub { font-size: 10px; color: var(--moon); }
+
+    .entry-center {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      align-items: center;
+      gap: 24px;
+      max-width: 1180px;
+      width: 100%;
+      margin: auto;
+      padding: 10px 0;
+    }
+
+    .entry-kicker {
+      display: inline-block;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(185, 28, 28, 0.32);
+      border: 1.5px solid rgba(250, 204, 21, 0.65);
+      color: #fde047;
+      font-size: 11.5px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      margin-bottom: 12px;
+    }
+
+    .entry-hero h1 {
+      font-size: clamp(34px, 5vw, 58px);
+      font-weight: 950;
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+      background: linear-gradient(180deg, #fffbeb 0%, #fde047 58%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7));
+      margin-bottom: 12px;
+    }
+
+    .entry-hero p {
+      font-size: 15px;
+      line-height: 1.58;
+      color: #e2e8f0;
+      max-width: 540px;
+      margin-bottom: 20px;
+    }
+
+    .entry-cta-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .entry-stats {
+      margin-top: 14px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #fde68a;
+    }
+
+    .entry-showcase {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+    }
+    .showcase-card {
+      width: 190px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(250, 204, 21, 0.72);
+      background: #090d1a;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), 0 0 26px rgba(56, 189, 248, 0.2);
+      transform: rotate(-3deg);
+    }
+    .showcase-card.rival {
+      border-color: rgba(239, 68, 68, 0.78);
+      transform: rotate(3deg) translateY(14px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), 0 0 26px rgba(220, 38, 38, 0.25);
+    }
+    .showcase-card img { width: 100%; height: 190px; object-fit: cover; display: block; }
+    .showcase-cap {
+      padding: 8px 10px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fef3c7;
+      background: linear-gradient(180deg, #111936, #090d1a);
+    }
+
+    .entry-footer {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      border-top: 1px solid rgba(250, 204, 21, 0.22);
+      padding-top: 14px;
+    }
+    .guide-box {
+      background: rgba(9, 13, 26, 0.74);
+      border: 1px solid rgba(147, 197, 253, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .guide-box h3 { font-size: 12.5px; color: var(--gold); margin-bottom: 4px; }
+    .guide-box p { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+    /* ================= BATTLE SHELL ================= */
+    #game-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 16px 12px;
+      gap: 8px;
+    }
+
+    /* Top HUD Bar */
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(8, 12, 26, 0.86);
+      border: 1.5px solid rgba(250, 204, 21, 0.42);
+      border-radius: 14px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+    }
+    .hud-left, .hud-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hud-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(20, 30, 62, 0.9);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+    .hud-pill.gold { border-color: rgba(250, 204, 21, 0.6); color: #fde047; }
+    .hud-pill.hp { border-color: rgba(248, 113, 113, 0.55); color: #fecaca; }
+
+    /* 6-Node Folklore Expedition Strip */
+    .sub-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 0 4px;
+    }
+    #map-track {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .map-node {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 14px;
+      background: rgba(15, 23, 48, 0.88);
+      border: 2px solid rgba(148, 163, 184, 0.4);
+      opacity: 0.65;
+    }
+    .map-node.done { border-color: var(--jade); opacity: 0.9; background: rgba(6, 78, 59, 0.7); }
+    .map-node.current {
+      border-color: var(--gold);
+      opacity: 1;
+      transform: scale(1.16);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.65);
+      background: rgba(127, 29, 29, 0.88);
+    }
+    .map-link { width: 16px; height: 2px; background: rgba(250, 204, 21, 0.35); }
+
+    #relics-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .relic-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(30, 20, 48, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      color: #fde68a;
+    }
+
+    /* Battle Arena */
+    .arena {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 20px;
+      padding: 4px 16px;
+      position: relative;
+    }
+
+    .unit-card {
+      width: 214px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.18s ease, opacity 0.25s ease;
+    }
+    .enemy-unit { cursor: pointer; }
+    .enemy-unit:hover:not(.dead) { transform: translateY(-4px); }
+    .enemy-unit.dead { opacity: 0.22; pointer-events: none; filter: grayscale(1); }
+
+    .intent-row { min-height: 28px; display: flex; align-items: center; justify-content: center; }
+    .intent-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .intent-pill.atk { background: #991b1b; border: 1.5px solid #fca5a5; color: #fff; }
+    .intent-pill.heavy { background: linear-gradient(90deg, #991b1b, #7e22ce); border: 2px solid #fde047; color: #fef08a; }
+    .intent-pill.poison { background: #14532d; border: 1.5px solid #4ade80; color: #dcfce7; }
+    .intent-pill.def { background: #1e3a8a; border: 1.5px solid #93c5fd; color: #eff6ff; }
+
+    .portrait-frame {
+      position: relative;
+      width: 174px;
+      height: 174px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #090d1a;
+      border: 3px solid rgba(250, 204, 21, 0.78);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.22);
+    }
+    .enemy-unit .portrait-frame {
+      border-color: rgba(147, 197, 253, 0.55);
+    }
+    .enemy-unit.targeted .portrait-frame {
+      border-color: #ef4444;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7), 0 0 28px rgba(239, 68, 68, 0.62);
+    }
+    .portrait-frame.elite-frame { border-color: #34d399; }
+    .portrait-frame.boss-frame {
+      width: 196px; height: 196px;
+      border-color: #f43f5e;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 34px rgba(244, 63, 94, 0.55);
+    }
+    .portrait-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .target-reticle {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(220, 38, 38, 0.92);
+      border: 1px solid #fde047;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #fffbeb;
+    }
+
+    .unit-name {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #fffbeb;
+      text-align: center;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+    }
+    .cn-sub { font-size: 11px; color: #fde68a; font-weight: 700; display: block; }
+
+    .hp-bar {
+      width: 176px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      position: relative;
+    }
+    .hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #16a34a, #4ade80);
+      transition: width 0.25s ease;
+    }
+    .hp-fill.enemy-fill { background: linear-gradient(90deg, #991b1b, #ef4444); }
+    .hp-bar span {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .status-row {
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .st-pill {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .st-pill.block { background: #1d4ed8; border: 1px solid #93c5fd; color: #fff; }
+    .st-pill.str { background: #9a3412; border: 1px solid #fdba74; color: #ffedd5; }
+    .st-pill.poison { background: #14532d; border: 1px solid #4ade80; color: #dcfce7; }
+    .st-pill.weak { background: #854d0e; border: 1px solid #fde047; color: #fef9c3; }
+    .st-pill.vuln { background: #881337; border: 1px solid #fda4af; color: #ffe4e6; }
+
+    #enemies-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .hit-shake { animation: shake 0.28s ease; }
+    .enemy-lunge { animation: lunge 0.28s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); filter: brightness(1.6); }
+      65% { transform: translateX(9px); }
+    }
+    @keyframes lunge {
+      0%, 100% { transform: translateX(0); }
+      45% { transform: translateX(-28px) scale(1.06); }
+    }
+
+    /* ================= HAND DOCK & TAOIST TALISMAN CARDS ================= */
+    .battle-dock {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, rgba(7, 11, 24, 0.12), rgba(7, 11, 24, 0.92) 38%);
+      padding: 8px 6px 2px;
+    }
+
+    .dock-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-width: 96px;
+    }
+
+    .qi-orb {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fef08a, #f59e0b 52%, #7c2d12 100%);
+      border: 3px solid #fffbeb;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.65), inset 0 0 12px rgba(255, 255, 255, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #1c0f04;
+    }
+    .qi-orb strong { font-size: 21px; font-weight: 950; line-height: 1; }
+    .qi-orb span { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; }
+
+    .pile-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 48, 0.9);
+      border: 1px solid rgba(147, 197, 253, 0.4);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    #hand-fan {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 18px 8px 4px;
+      min-height: 216px;
+    }
+
+    /* Authentic Cinnabar-on-Yellow Taoist Talisman Card */
+    .talisman-card {
+      position: relative;
+      width: 146px;
+      min-width: 142px;
+      height: 196px;
+      border-radius: 12px;
+      padding: 10px 9px 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+      font-family: inherit;
+    }
+
+    .talisman-card.type-attack {
+      background: linear-gradient(180deg, #fef3c7 0%, #fde047 55%, #f59e0b 100%);
+      border: 3px solid #991b1b;
+      color: #2b0f08;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(220, 38, 38, 0.35);
+    }
+    .talisman-card.type-ward {
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 58%, #7dd3fc 100%);
+      border: 3px solid #1e3a8a;
+      color: #0c1b3a;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(30, 64, 175, 0.3);
+    }
+    .talisman-card.type-ritual {
+      background: linear-gradient(180deg, #f3e8ff 0%, #e9d5ff 58%, #d8b4fe 100%);
+      border: 3px solid #6b21a8;
+      color: #240c3d;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(147, 51, 234, 0.3);
+    }
+    .talisman-card.upgraded {
+      box-shadow: 0 0 0 2px #fffbeb, 0 0 22px rgba(250, 204, 21, 0.85);
+    }
+    .talisman-card.playable:hover {
+      transform: translateY(-16px) scale(1.05);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.7), 0 0 24px rgba(250, 204, 21, 0.7);
+      z-index: 5;
+    }
+    .talisman-card.unplayable {
+      opacity: 0.52;
+      filter: saturate(0.55);
+      cursor: not-allowed;
+    }
+
+    .card-cost {
+      position: absolute;
+      top: -9px;
+      left: -9px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #38bdf8, #1d4ed8);
+      border: 2.5px solid #fffbeb;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 950;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+    }
+    .card-hotkey {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 10px;
+      font-weight: 900;
+      opacity: 0.55;
+    }
+    .card-head { margin-top: 8px; padding: 0 6px; }
+    .card-title { font-size: 11.8px; font-weight: 950; line-height: 1.15; }
+    .card-cn { font-size: 10.5px; font-weight: 800; color: #991b1b; opacity: 0.9; margin-top: 1px; }
+    .type-ward .card-cn { color: #1e3a8a; }
+    .type-ritual .card-cn { color: #6b21a8; }
+
+    .card-seal {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 2px solid currentColor;
+      background: rgba(255, 255, 255, 0.42);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      font-weight: 950;
+      color: #b91c1c;
+    }
+    .type-ward .card-seal { color: #1d4ed8; }
+    .type-ritual .card-seal { color: #7e22ce; }
+
+    .card-type {
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      opacity: 0.72;
+    }
+    .card-desc {
+      display: block;
+      width: 100%;
+      padding: 0 2px;
+      font-size: 10.8px;
+      line-height: 1.32;
+      font-weight: 700;
+      text-align: center;
+      min-height: 44px;
+    }
+
+    #btn-end-turn {
+      padding: 12px 18px;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    /* ================= MODALS (REWARD, SHRINE, MARKET, END, AUTH, LB) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 8, 20, 0.82);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-card {
+      width: min(760px, 96vw);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #131c3c, #090d1a);
+      border: 2.5px solid var(--gold);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      text-align: center;
+    }
+    .modal-card.narrow { width: min(480px, 94vw); }
+
+    .ev-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .modal-card h2 { font-size: 24px; font-weight: 950; color: #fffbeb; margin-bottom: 6px; }
+    .ev-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 16px; }
+
+    .relic-banner {
+      margin: 0 auto 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(120, 53, 15, 0.42);
+      border: 1.5px solid var(--gold);
+      color: #fef3c7;
+      font-size: 13px;
+    }
+
+    .reward-grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 14px 0 18px;
+    }
+    .compact-grid .talisman-card { width: 132px; min-width: 132px; height: 182px; }
+
+    .shrine-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .shrine-opt {
+      cursor: pointer;
+      padding: 16px 12px;
+      border-radius: 14px;
+      background: rgba(15, 23, 48, 0.92);
+      border: 2px solid rgba(250, 204, 21, 0.45);
+      color: #fff;
+      font-family: inherit;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .shrine-opt:hover:not(:disabled) { transform: translateY(-4px); border-color: var(--gold); }
+    .shrine-opt:disabled { opacity: 0.4; cursor: not-allowed; }
+    .sh-ico { font-size: 32px; margin-bottom: 8px; }
+    .sh-title { font-size: 14px; font-weight: 900; color: var(--gold); margin-bottom: 5px; }
+    .sh-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+    .market-slot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .market-slot.sold { opacity: 0.45; }
+
+    .ev-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+    /* Auth & Leaderboard styles */
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-head h2 { margin: 0; font-size: 20px; }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .auth-tab {
+      flex: 1; padding: 8px; border-radius: 10px;
+      border: 1.5px solid rgba(147, 197, 253, 0.3);
+      background: rgba(15, 23, 48, 0.7); color: #cbd5e1;
+      font-weight: 800; cursor: pointer;
+    }
+    .auth-tab.active { border-color: var(--gold); color: var(--gold); background: rgba(127, 29, 29, 0.45); }
+    .auth-input {
+      width: 100%; padding: 10px 12px; margin-bottom: 10px;
+      border-radius: 10px; border: 1.5px solid rgba(147, 197, 253, 0.35);
+      background: rgba(7, 11, 24, 0.9); color: #fff; font-size: 14px;
+    }
+    .avatar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .avatar-opt {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px; border-radius: 10px; cursor: pointer;
+      background: rgba(15, 23, 48, 0.85); border: 1.5px solid rgba(147, 197, 253, 0.3);
+      color: #fff; font-weight: 700;
+    }
+    .avatar-opt.selected { border-color: var(--gold); color: var(--gold); }
+    .auth-err { color: #fca5a5; font-size: 12.5px; margin-bottom: 8px; font-weight: 700; }
+
+    .lb-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    .lb-table th { color: var(--gold); padding: 8px 6px; border-bottom: 1.5px solid rgba(250, 204, 21, 0.35); }
+    .lb-table td { padding: 8px 6px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); color: #e2e8f0; }
+    .lb-table tr.is-self td { background: rgba(250, 204, 21, 0.12); color: #fffbeb; }
+    .lb-empty { padding: 18px 8px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+
+    #toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translate(-50%, -10px);
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(9, 13, 26, 0.95);
+      border: 2px solid var(--gold);
+      color: #fef3c7;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 820px) {
+      .entry-center { grid-template-columns: 1fr; text-align: center; }
+      .entry-hero p { margin-left: auto; margin-right: auto; }
+      .entry-cta-row { justify-content: center; }
+      .entry-showcase { display: none; }
+      .entry-footer { grid-template-columns: 1fr 1fr; }
+      .shrine-grid { grid-template-columns: 1fr; }
+      .arena { flex-direction: row; gap: 8px; padding: 4px; }
+      .unit-card { width: 148px; }
+      .portrait-frame, .portrait-frame.boss-frame { width: 112px; height: 112px; }
+      .hp-bar { width: 124px; }
+      .battle-dock { flex-wrap: wrap; justify-content: center; }
+      #hand-fan { order: -1; width: 100%; justify-content: flex-start; min-height: 188px; padding: 12px 4px 4px; }
+      .talisman-card { width: 126px; min-width: 124px; height: 174px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="backdrop"></div>
+  <canvas id="fx-canvas"></canvas>
+  <div id="toast"></div>
+
+  <!-- ================= ENTRY OVERLAY ================= -->
+  <section id="title-overlay">
+    <div class="entry-top">
+      <div class="brand-left">
+        <a class="back-pill" href="../../">← COSMOS</a>
+        <span class="brand-title">🏮 TALISMAN RITE</span>
+      </div>
+      <div class="entry-right">
+        <div class="acct-chip">
+          <div class="acct-av" id="entry-avatar">▲</div>
+          <div class="acct-meta">
+            <div class="acct-name" id="entry-name">Taoist Master</div>
+            <div class="acct-sub" id="entry-sub">Local Save</div>
+          </div>
+          <button class="seal-btn" id="btn-entry-auth" type="button">Sign In</button>
+        </div>
+        <button class="seal-btn gold" id="btn-entry-lb" type="button">Ranks</button>
+      </div>
+    </div>
+
+    <div class="entry-center">
+      <div class="entry-hero">
+        <div class="entry-kicker">🏮 MOONLIT TAOIST FOLKLORE DECKBUILDER</div>
+        <h1>TALISMAN RITE</h1>
+        <p>
+          Step into the mist-veiled Qing Yizhuang under a midnight moon. Draw consecrated yellow-paper talismans,
+          wield the Peachwood Sword &amp; Bagua Mirror, build your deck across six folklore stages, and seal
+          Emperor Jiangshi · Hanba before the blood moon rises!
+        </p>
+        <div class="entry-cta-row">
+          <button class="seal-btn launch" id="btn-start" type="button">BEGIN EXORCISM ➜</button>
+        </div>
+        <div class="entry-stats" id="entry-stats">BEST 0 · CLEARS 0 · DEEPEST STAGE 0/6</div>
+      </div>
+
+      <div class="entry-showcase">
+        <div class="showcase-card">
+          <img src="./assets/hero_taoist.png" alt="Taoist Master" />
+          <div class="showcase-cap">道长 · Taoist Master</div>
+        </div>
+        <div class="showcase-card rival">
+          <img src="./assets/enemy_jiangshi.png" alt="Hopping Jiangshi" />
+          <div class="showcase-cap">清代跳僵 · Hopping Jiangshi</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="entry-footer">
+      <div class="guide-box">
+        <h3>符 Cinnabar Deckbuilding</h3>
+        <p>Spend Qi (灵气) each turn to cast Peachwood Strikes, Five-Thunder Bolts, Bagua Wards, and Sticky Rice Purifications.</p>
+      </div>
+      <div class="guide-box">
+        <h3>👁 Read Jiangshi Intents</h3>
+        <p>Every undead reveals its next move above its head—hold your breath &amp; raise Bagua Block before lethal claw strikes!</p>
+      </div>
+      <div class="guide-box">
+        <h3>🧭 Sacred Relics &amp; Shrines</h3>
+        <p>Claim the Luopan Compass, Cinnabar Inkstone, and Sanqing Bell. Consecrate cards (+) at the Incense Shrine.</p>
+      </div>
+      <div class="guide-box">
+        <h3>👹 Six-Stage Expedition</h3>
+        <p>Yizhuang → Graveyard → Incense Shrine → Copper-Armored Corpse → Ghost Market → Emperor Hanba Boss.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BATTLE SHELL ================= -->
+  <main id="game-shell" class="hidden">
+    <div>
+      <header class="hud-bar">
+        <div class="hud-left">
+          <span class="hud-pill gold" id="hud-node">🏮 1/6 · Mist-Veiled Yizhuang</span>
+          <span class="hud-pill hp">❤ <strong id="hud-hp">72/72</strong></span>
+          <span class="hud-pill gold">🪙 <strong id="hud-coins">50</strong></span>
+          <span class="hud-pill">SCORE <strong id="hud-score">0</strong></span>
+        </div>
+        <div class="hud-right">
+          <button class="seal-btn" id="btn-view-deck" type="button">Deck</button>
+          <button class="seal-btn gold" id="btn-hud-restart" type="button">Restart</button>
+          <button class="seal-btn" id="btn-hud-home" type="button">Home</button>
+          <button class="seal-btn" id="btn-hud-mute" type="button">🔊</button>
+        </div>
+      </header>
+      <div class="sub-hud" style="margin-top:7px;">
+        <div id="map-track"></div>
+        <div id="relics-bar"></div>
+      </div>
+    </div>
+
+    <section class="arena">
+      <div class="unit-card" id="hero-unit">
+        <div class="intent-row"><span class="intent-pill def">☯ TAOIST MASTER</span></div>
+        <div class="portrait-frame">
+          <img src="./assets/hero_taoist.png" alt="Taoist Master" />
+        </div>
+        <div class="unit-name">Master Lin <span class="cn-sub">茅山道长</span></div>
+        <div class="hp-bar"><div class="hp-fill" id="hero-hp-fill" style="width:100%"></div><span id="hero-hp-text">72 / 72</span></div>
+        <div class="status-row" id="hero-statuses"></div>
+      </div>
+
+      <div id="enemies-wrap"></div>
+    </section>
+
+    <footer class="battle-dock">
+      <div class="dock-side">
+        <div class="qi-orb">
+          <strong id="qi-value">3/3</strong>
+          <span>灵气 QI</span>
+        </div>
+        <div class="pile-badge">📜 Draw: <strong id="draw-count">5</strong></div>
+      </div>
+
+      <div id="hand-fan"></div>
+
+      <div class="dock-side">
+        <button class="seal-btn launch" id="btn-end-turn" type="button">END TURN [E]</button>
+        <div class="pile-badge">🕯 Discard: <strong id="discard-count">0</strong></div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ================= EVENT / REWARD / SHRINE / MARKET MODAL ================= -->
+  <div id="event-overlay" class="modal-backdrop hidden">
+    <div class="modal-card" id="event-body"></div>
+  </div>
+
+  <!-- ================= DECK PREVIEW MODAL ================= -->
+  <div id="deck-overlay" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📜 Consecrated Talisman Deck</h2>
+        <button class="seal-btn" id="btn-close-deck" type="button">Close</button>
+      </div>
+      <div id="deck-content"></div>
+    </div>
+  </div>
+
+  <!-- ================= RUN END MODAL ================= -->
+  <div id="end-overlay" class="modal-backdrop hidden">
+    <div class="modal-card narrow">
+      <div class="ev-tag" id="end-kicker">THE BLOOD MOON IS SEALED</div>
+      <h2 id="end-title">Exorcism Complete</h2>
+      <p class="ev-sub" id="end-stats"></p>
+      <div class="ev-actions">
+        <button class="seal-btn gold" id="btn-end-lb" type="button">Ranks</button>
+        <button class="seal-btn" id="btn-end-home" type="button">Home</button>
+        <button class="seal-btn launch" id="btn-end-retry" type="button">Play Again ↻</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= AUTH MODAL ================= -->
+  <div id="auth-overlay" class="modal-backdrop hidden">
+    <div class="modal-card narrow">
+      <div class="modal-head">
+        <h2>☁ Pocket Cosmos Account</h2>
+        <button class="seal-btn" id="btn-close-auth" type="button">Close</button>
+      </div>
+      <div id="auth-form-box">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tab-login" type="button">Sign In</button>
+          <button class="auth-tab" id="tab-register" type="button">Create Account</button>
+        </div>
+        <input class="auth-input" id="in-user" type="text" placeholder="Username (2-20 chars)" />
+        <input class="auth-input" id="in-pass" type="password" placeholder="Password (6+ chars)" />
+        <div id="avatar-wrap" class="hidden">
+          <div class="avatar-grid" id="avatar-grid"></div>
+        </div>
+        <div class="auth-err hidden" id="auth-err"></div>
+        <button class="seal-btn launch" id="btn-auth-submit" type="button" style="width:100%;">Sign In</button>
+      </div>
+      <div id="auth-profile-box" class="hidden">
+        <h3 id="profile-name" style="color:var(--gold);margin-bottom:6px;"></h3>
+        <p id="profile-stats" class="ev-sub"></p>
+        <button class="seal-btn" id="btn-signout" type="button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LEADERBOARD MODAL ================= -->
+  <div id="lb-overlay" class="modal-backdrop hidden">
+    <div class="modal-card narrow">
+      <div class="modal-head">
+        <h2>🏆 Hall of Exorcists</h2>
+        <button class="seal-btn" id="btn-close-lb" type="button">Close</button>
+      </div>
+      <div id="lb-content"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

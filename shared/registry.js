@@ -109,4 +109,21 @@ export const GAMES = [
     status: 'live',
     accent: '#f59e0b',
   },
+  {
+    id: 'talisman-rite',
+    title: 'Talisman Rite',
+    tagline: 'Moonlit Taoist Folklore Roguelike Deckbuilder',
+    description:
+      'Channel cinnabar talismans, Peachwood Strikes, Five-Thunder Bolts, and Bagua Wards across six haunted Qing folklore stages to seal Emperor Jiangshi Hanba.',
+    path: './games/talisman-rite/',
+    cover: './games/talisman-rite/assets/cover.png',
+    genre: 'Folklore Card RPG',
+    chapters: 6,
+    saveKey: 'talisman_rite_save_v1',
+    metricType: 'score',
+    cloudSync: true,
+    featured: false,
+    status: 'live',
+    accent: '#ef4444',
+  },
 ];
